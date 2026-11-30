@@ -51,9 +51,47 @@ curl -o /dev/null --max-time 10 http://www.netkiller.cn/
 	<section id="curl.compressed">
 		<title>compressed</title>
 		<subtitle>--compressed Request compressed response (using deflate or gzip)</subtitle>
-		<screen><![CDATA[
+		<screen>
+		<![CDATA[
 curl --compressed http://www.example.com
-		]]></screen>
+		]]>
+		</screen>
+		<para>查看压缩后的字节数</para>
+		<screen>
+		<![CDATA[
+neo@netkiller ~ % curl --compressed -sS -D - -o /dev/null \
+  -w '\n下载字节数：%{size_download}\n' \
+  'https://api.sip.netkiller.cn/tablet/MERCHANT/DEVICE/project/gantt/recent?limit=20'
+HTTP/2 200 
+alt-svc: h3=":443"; ma=2592000
+cache-control: no-store
+content-encoding: gzip
+content-type: application/json
+date: Mon, 30 Nov 2026 10:48:09 GMT
+vary: Accept-Encoding
+via: 1.1 Caddy
+x-content-type-options: nosniff
+x-frame-options: DENY
+x-xss-protection: 0
+
+
+下载字节数：1560
+		]]>
+		</screen>
+		<para>对比页面原文与压缩后的大小</para>
+		<screen>
+		<![CDATA[
+neo@netkiller ~ % set -o pipefail                          
+
+curl --compressed -fsS \
+  -w '%{stderr}传输大小：%{size_download} bytes\n' \
+  'https://api.sip.netkiller.cn/tablet/MERCHANT/DEVICE/project/gantt/recent?limit=1000' \
+  | wc -c \
+  | awk '{printf "原文大小：%s bytes\n", $1}'
+传输大小：31963 bytes
+原文大小：375027 bytes		
+		]]>
+		</screen>
 	</section>
 	<section id="curl.x">
 		<title>代理服务器</title>
@@ -442,7 +480,7 @@ curl -s  -X POST --user 'api:secret' -d 'grant_type=password&username=netkiller@
 
 		</section>
 	</section>
-	<section>
+	<section id="curl.cacert">
 		<title>访问自签名证书</title>
 		<screen>
 		<![CDATA[
