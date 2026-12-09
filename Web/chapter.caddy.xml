@@ -566,6 +566,127 @@ V7-P_SdeHeXDk3qyj0HhvYrrQ2PFbZrKv4ck6FNQSys.sD2SO-myCgf0JjzYqkA9LA3nN9Pau98bk_fm
 			]]>
 			</screen>
 		</section>
+		<section id="Caddyfile.handle">
+			<title>handle_path / handle</title>
+			<para>handle_path 可以省区 strip_prefix</para>
+			<screen>
+			<![CDATA[
+
+handle_path /api/* {    
+    reverse_proxy api:8080
+}
+
+handle /api/* {
+	uri strip_prefix /api
+    reverse_proxy api:8080
+}
+			
+			]]>
+			</screen>
+			<section id="Caddyfile.handle.syntax">
+				<title>功能与基本语法</title>
+				<para>handle 将一组 HTTP 处理指令组织成一个路由分支，常用于按路径分流请求。它本身不会修改请求路径；块内可使用 reverse_proxy、root、file_server、respond 等处理指令，也可继续嵌套 handle。</para>
+				<para>handle_path 是自动去掉路径前缀的简写，适合把网站的一个子路径映射到后端根路径或独立的静态文件目录。它先执行与 uri strip_prefix 相同的前缀移除操作，再执行块内的指令。</para>
+				<screen><![CDATA[
+handle [<matcher>] {
+    <HTTP 处理指令>
+}
+
+handle_path <path_matcher> {
+    <HTTP 处理指令>
+}
+]]></screen>
+				<para>handle 的匹配器可以省略，也可以使用路径或命名匹配器；不带匹配器的 handle 通常作为兜底分支。handle_path 必须指定一个路径匹配器，不能直接使用 @name 命名匹配器。</para>
+			</section>
+			<section id="Caddyfile.handle.proxy">
+				<title>反向代理：保留前缀与移除前缀</title>
+				<para>后端应用本身提供 /api/users 接口时，使用 handle 保留 /api 前缀。以下配置把 /api/users?page=1 转发到 http://127.0.0.1:8080/api/users?page=1。</para>
+				<screen><![CDATA[
+api.example.com {
+    handle /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    handle {
+        respond "Not Found" 404
+    }
+}
+]]></screen>
+				<para>如果后端接口是 /users，而外部需要统一使用 /api/users，则改用 handle_path。以下配置把 /api/users?page=1 转发到 http://127.0.0.1:8080/users?page=1；查询参数仍然保留。</para>
+				<screen><![CDATA[
+api.example.com {
+    handle_path /api/* {
+        reverse_proxy 127.0.0.1:8080
+    }
+
+    handle {
+        respond "Not Found" 404
+    }
+}
+]]></screen>
+				<para>这两个站点配置是可替换的示例，应根据后端真实的路由选择其中一种。前面已有的 handle 加 uri strip_prefix 示例，与这里的 handle_path 写法用途相同。</para>
+			</section>
+			<section id="Caddyfile.handle.static">
+				<title>静态目录映射与默认网站</title>
+				<para>将 URL 的 /downloads/ 映射到 /srv/packages/ 时，可以用 handle_path 去掉 URL 前缀，再由 file_server 提供文件。其他请求交给默认站点。</para>
+				<screen><![CDATA[
+www.example.com {
+    # /downloads 不包含尾部斜线，单独跳转到目录入口
+    redir /downloads /downloads/ 308
+
+    handle_path /downloads/* {
+        root * /srv/packages
+        file_server
+    }
+
+    handle {
+        root * /srv/www
+        file_server
+    }
+}
+]]></screen>
+				<para>例如，请求 /downloads/client.apk 时读取 /srv/packages/client.apk。如果改成 handle /downloads/* 而不重写路径，则会读取 /srv/packages/downloads/client.apk。root 设置文件系统根目录，不会自动去掉 URL 中的 /downloads 前缀。</para>
+				<para>请求进入文件分支后，即使文件不存在并返回 404，也不会自动转入同级兜底 handle；兜底分支用于未被其他同级分支选中的请求。</para>
+			</section>
+			<section id="Caddyfile.handle.matcher">
+				<title>命名匹配器与复杂分流</title>
+				<para>需要同时判断请求方法和路径，或使用正则等复杂条件时，应使用 handle 配合命名匹配器；如果还需要去掉前缀，可在块内显式调用 uri strip_prefix。</para>
+				<screen><![CDATA[
+api.example.com {
+    @submit {
+        method POST
+        path /api/*
+    }
+
+    handle @submit {
+        uri strip_prefix /api
+        reverse_proxy 127.0.0.1:9000
+    }
+
+    handle {
+        respond "Not Found" 404
+    }
+}
+]]></screen>
+				<para>上例只有同时满足 POST 方法和 /api/* 路径条件的请求才会被转发；例如 POST /api/orders 到达后端时路径为 /orders。</para>
+			</section>
+			<section id="Caddyfile.handle.notes">
+				<title>匹配范围、执行顺序与子路径注意事项</title>
+				<itemizedlist>
+					<listitem><para>路径匹配默认是精确匹配。/api 只匹配 /api；/api/* 匹配 /api/ 及其子路径，但不匹配 /api；/api* 还会匹配 /apiv2 等路径，不宜将其当成严格的目录边界。需要同时处理目录入口与子路径时，可像上例一样对无尾斜线的入口单独重定向。</para></listitem>
+					<listitem><para>同一层级的 handle 与 handle_path 互斥，选中一个分支后不会继续尝试同级分支。Caddyfile 通常会按匹配器规则排序，不是简单地按书写顺序执行；无匹配器的 handle 作为兜底，handle_path 与带路径匹配器的 handle 具有相同的排序优先级。</para></listitem>
+					<listitem><para>handle 块内部的指令仍遵循 Caddyfile 的默认排序。如果必须严格保留部分指令的书写顺序，可在适当位置使用 route；route 本身不提供同级 handle 那样的互斥语义。</para></listitem>
+					<listitem><para>handle_path 修改的是服务器内部处理的请求路径，不会让浏览器地址自动跳转，也不会自动改写后端 HTML 中的绝对资源地址、Cookie Path 或重定向地址。把原本部署在根路径的应用放到 /app/ 下时，应同时配置应用的基础路径，或改用独立子域名。</para></listitem>
+				</itemizedlist>
+				<para>修改配置后，可先检查转换结果并验证配置，再根据实际部署方式重新加载 Caddy。</para>
+				<screen><![CDATA[
+caddy adapt --config /etc/caddy/Caddyfile --adapter caddyfile --pretty
+caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+]]></screen>
+				<para>官方参考：<ulink url="https://caddyserver.com/docs/caddyfile/directives/handle">handle</ulink>、<ulink url="https://caddyserver.com/docs/caddyfile/directives/handle_path">handle_path</ulink>、<ulink url="https://caddyserver.com/docs/caddyfile/matchers#path">路径匹配器</ulink>和<ulink url="https://caddyserver.com/docs/caddyfile/directives/route">route</ulink>。</para>
+			</section>
+		</section>
+		
 		<section id="Caddyfile.route">
 			<para>route 路由配置</para>
 			<screen>

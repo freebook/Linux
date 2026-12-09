@@ -978,15 +978,19 @@ EOF
 			]]>
 		</screen>
 	</section>
-	<section id="freeswitch.destination_number">
-		<title>新增号段</title>
-		<para></para>
+	<section id="freeswitch.dialplan">
+		<title>拨号规则配置</title>
 		<screen>
 			<![CDATA[
 [root@netkiller ~]# cp /etc/freeswitch/dialplan/default.xml{,.backup}			
 			]]>
 		</screen>
-		<screen>
+		<section>
+			<title>新增号段</title>
+
+
+
+			<screen>
 			<![CDATA[
 [root@netkiller ~]# vim /etc/freeswitch/dialplan/default.xml			
     <extension name="Local_Extension">
@@ -1018,41 +1022,41 @@ EOF
       </condition>
     </extension>
 			]]>
-		</screen>
-		<para>默认拨号规则是 1000~1019</para>
-		<screen>
+			</screen>
+			<para>默认拨号规则是 1000~1019</para>
+			<screen>
 			<![CDATA[
 <condition field="destination_number" expression="^(10[01][0-9])$">			
 			]]>
-		</screen>
-		<para>改为 1000~1099</para>
-		<screen>
+			</screen>
+			<para>改为 1000~1099</para>
+			<screen>
 			<![CDATA[
 <condition field="destination_number" expression="^(10[0-9][0-9])$">			
 			]]>
-		</screen>
-		<para>分机号段为 1000~1999，2000</para>
-		<screen>
+			</screen>
+			<para>分机号段为 1000~1999，2000</para>
+			<screen>
 			<![CDATA[
 <condition field="destination_number" expression="^(1[0-9][0-9][0-9]|2000)$">			
 			]]>
-		</screen>
-		<para>30000~39999 | 1000~1019</para>
-		<screen>
+			</screen>
+			<para>30000~39999 | 1000~1019</para>
+			<screen>
 			<![CDATA[
   <condition field="destination_number" expression="^(3\d{4}|10[01][0-9])$">
 			]]>
-		</screen>
-		<para>长度 3 或 4 位数 100~199, 1000~1999</para>
-		<screen>
+			</screen>
+			<para>长度 3 或 4 位数 100~199, 1000~1999</para>
+			<screen>
 			<![CDATA[
 <condition field="destination_number" expression="^(1\d{2,3})$">			
 			]]>
-		</screen>
-		<example>
-			<title>拨号规则，配置两个号段 100~199，1000~1999</title>
-			<para>拨出规则</para>
-			<screen>
+			</screen>
+			<example>
+				<title>拨号规则，配置两个号段 100~199，1000~1999</title>
+				<para>拨出规则</para>
+				<screen>
 				<![CDATA[
 [root@netkiller ~]# vim /etc/freeswitch/dialplan/default.xml				
     <extension name="Local_Extension">
@@ -1085,7 +1089,12 @@ EOF
       </condition>
     </extension>				
 				]]>
-			</screen>
+				</screen>
+			</example>
+		</section>
+		<section>
+			<title>外部呼入</title>
+
 			<para>拨入规则</para>
 			<screen>
 				<![CDATA[
@@ -1099,10 +1108,10 @@ EOF
     </extension>
 				]]>
 			</screen>
+			<para></para>
 
-		</example>
-		<para>更推荐的方式，是增加配置文件，不修改 public.xml 文件</para>
-		<screen>
+			<para>更推荐的方式，是增加配置文件，不修改 public.xml 文件</para>
+			<screen>
 			<![CDATA[
 [root@netkiller freeswitch]# cat dialplan/public/hoip.xml 
 <include>
@@ -1115,133 +1124,9 @@ EOF
 
 </include>			
 			]]>
-		</screen>
-	</section>
-	<section id="freeswitch.log">
-		<title>logfile.conf.xml</title>
-		<para>freeswitch 有多处日志配置，比较分散</para>
-		<section>
-			<title>控制台日志配置</title>
-			<screen>
-			<![CDATA[
-[root@testing freeswitch]# grep loglevel vars.xml
-  <X-PRE-PROCESS cmd="set" data="console_loglevel=err"/>	
-			]]>
 			</screen>
-		</section>
 
-		<section id="logfile.conf.xml">
-			<title>日志文件配置</title>
-			<para>logfile.conf.xml</para>
-			<screen>
-			<![CDATA[
-[root@netkiller ~]# cat /etc/freeswitch/autoload_configs/logfile.conf.xml 
-<configuration name="logfile.conf" description="File Logging">
-  <settings>
-   <!-- true to auto rotate on HUP, false to open/close -->
-   <param name="rotate-on-hup" value="true"/>
-  </settings>
-  <profiles>
-    <profile name="default">
-      <settings>
-        <!-- File to log to -->
-        <!--<param name="logfile" value="/var/log/freeswitch.log"/>-->
-        <!-- At this length in bytes rotate the log file (0 for never) -->
-        <param name="rollover" value="1048576000"/>
-                <!-- Maximum number of log files to keep before wrapping -->
-                <!-- If this parameter is enabled, the log filenames will not include a date stamp -->
-                <param name="maximum-rotate" value="32"/>
-        <!-- Prefix all log lines by the session's uuid  -->
-        <param name="uuid" value="true" />
-      </settings>
-      <mappings>
-        <!-- 
-             name can be a file name, function name or 'all' 
-             value is one or more of debug,info,notice,warning,err,crit,alert,all
-             Please see comments in console.conf.xml for more information
-        -->
-        <map name="all" value="console,debug,info,notice,warning,err,crit,alert"/>
-      </mappings>
-    </profile>
-  </profiles>
-</configuration>			
-			]]>
-			</screen>
 		</section>
-		<section>
-			<title>sofia.conf.xml 日志级别配置</title>
-			<para>出现大量登录日志，没几天磁盘满了</para>
-			<screen>
-			<![CDATA[
-2026-02-23 04:35:28.264784 95.50% [WARNING] sofia_reg.c:3210 Can't find user [44@pbx.netkiller.cn] from 103.195.101.98
-You must define a domain called 'pbx.netkiller.cn' in your directory and add a user with the id="44" attribute
-			]]>
-			</screen>
-			<para>配置下面日志级别禁止输出日志</para>
-			<screen>
-			<![CDATA[
-[root@testing freeswitch]# grep log  autoload_configs/sofia.conf.xml 
-    <param name="log-level" value="4"/>			
-			]]>
-			</screen>
-		</section>
-		<section id="switch.conf.xml">
-			<title>switch.conf.xml 日志配置</title>
-			<para>autoload_configs\switch.conf.xml文件中控制着所有的日志输出级别</para>
-			<screen>
-			<![CDATA[
-<!-- Default Global Log Level - value is one of debug,info,notice,warning,err,crit,alert -->
-<param name="loglevel" value="debug"/>			
-			]]>
-			</screen>
-		</section>
-	</section>
-	<section id="freeswitch.h246">
-		<title>视频通话</title>
-		<para>新增一项 proxy_media 配置</para>
-		<screen>
-		<![CDATA[
-echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
-
-[root@netkiller ~]# echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
-[root@netkiller ~]# grep  'proxy_media' /etc/freeswitch/vars.xml
-<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>
-		]]>
-		</screen>
-		<para>去掉 inbound-proxy-media 注释</para>
-		<screen>
-		<![CDATA[
-[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
-    <!--<param name="inbound-proxy-media" value="true"/>-->
-    <param name="inbound-late-negotiation" value="true"/>
-    
-<!--<param name="inbound-proxy-media" value="true"/>-->
-修改
-<param name="inbound-proxy-media" value="true"/>
-    
-[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
-    <param name="inbound-proxy-media" value="true"/>
-    <param name="inbound-late-negotiation" value="true"/>    
-		]]>
-		</screen>
-	</section>
-	<section id="freeswitch.voicemail">
-		<title>语音邮箱(voicemail)</title>
-		<para>确认 voicemail 模块是否启用</para>
-		<screen>
-		<![CDATA[
-[root@netkiller ~]# grep voicemail /etc/freeswitch/autoload_configs/modules.conf.xml 
-    <load module="mod_voicemail"/>		
-		]]>
-		</screen>
-		<para>语音信箱存储目录</para>
-		<screen>
-		<![CDATA[
-[root@netkiller ~]# ls /var/lib/freeswitch/storage/voicemail/default/sip.netkiller.com/
-1000  1001  1002  1003  1004  1005  1006  1007  1009  1010  1011  1012  1013		
-		]]>
-		</screen>
-		<para>拨打4000，根据提示输入user id和密码，就可以收听到留言了。</para>
 
 	</section>
 	<section id="freeswitch.directory">
@@ -1529,9 +1414,390 @@ echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/var
 			<para>配置好后，你可以找几个电话测试，拨通一组后，用另一部话机不通 886 就能接管正在通话的号码。</para>
 		</section>
 	</section>
+	<section id="freeswitch.log">
+		<title>logfile.conf.xml</title>
+		<para>freeswitch 有多处日志配置，比较分散</para>
+		<section>
+			<title>控制台日志配置</title>
+			<screen>
+			<![CDATA[
+[root@testing freeswitch]# grep loglevel vars.xml
+  <X-PRE-PROCESS cmd="set" data="console_loglevel=err"/>	
+			]]>
+			</screen>
+		</section>
 
+		<section id="logfile.conf.xml">
+			<title>日志文件配置</title>
+			<para>logfile.conf.xml</para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# cat /etc/freeswitch/autoload_configs/logfile.conf.xml 
+<configuration name="logfile.conf" description="File Logging">
+  <settings>
+   <!-- true to auto rotate on HUP, false to open/close -->
+   <param name="rotate-on-hup" value="true"/>
+  </settings>
+  <profiles>
+    <profile name="default">
+      <settings>
+        <!-- File to log to -->
+        <!--<param name="logfile" value="/var/log/freeswitch.log"/>-->
+        <!-- At this length in bytes rotate the log file (0 for never) -->
+        <param name="rollover" value="1048576000"/>
+                <!-- Maximum number of log files to keep before wrapping -->
+                <!-- If this parameter is enabled, the log filenames will not include a date stamp -->
+                <param name="maximum-rotate" value="32"/>
+        <!-- Prefix all log lines by the session's uuid  -->
+        <param name="uuid" value="true" />
+      </settings>
+      <mappings>
+        <!-- 
+             name can be a file name, function name or 'all' 
+             value is one or more of debug,info,notice,warning,err,crit,alert,all
+             Please see comments in console.conf.xml for more information
+        -->
+        <map name="all" value="console,debug,info,notice,warning,err,crit,alert"/>
+      </mappings>
+    </profile>
+  </profiles>
+</configuration>			
+			]]>
+			</screen>
+		</section>
+		<section>
+			<title>sofia.conf.xml 日志级别配置</title>
+			<para>出现大量登录日志，没几天磁盘满了</para>
+			<screen>
+			<![CDATA[
+2026-02-23 04:35:28.264784 95.50% [WARNING] sofia_reg.c:3210 Can't find user [44@pbx.netkiller.cn] from 103.195.101.98
+You must define a domain called 'pbx.netkiller.cn' in your directory and add a user with the id="44" attribute
+			]]>
+			</screen>
+			<para>配置下面日志级别禁止输出日志</para>
+			<screen>
+			<![CDATA[
+[root@testing freeswitch]# grep log  autoload_configs/sofia.conf.xml 
+    <param name="log-level" value="4"/>			
+			]]>
+			</screen>
+		</section>
+		<section id="switch.conf.xml">
+			<title>switch.conf.xml 日志配置</title>
+			<para>autoload_configs\switch.conf.xml文件中控制着所有的日志输出级别</para>
+			<screen>
+			<![CDATA[
+<!-- Default Global Log Level - value is one of debug,info,notice,warning,err,crit,alert -->
+<param name="loglevel" value="debug"/>			
+			]]>
+			</screen>
+		</section>
+	</section>
+	<section id="freeswitch.h246">
+		<title>视频通话</title>
+		<para>新增一项 proxy_media 配置</para>
+		<screen>
+		<![CDATA[
+echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
 
-	<section id="freeswitch.mysql">
+[root@netkiller ~]# echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
+[root@netkiller ~]# grep  'proxy_media' /etc/freeswitch/vars.xml
+<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>
+		]]>
+		</screen>
+		<para>去掉 inbound-proxy-media 注释</para>
+		<screen>
+		<![CDATA[
+[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
+    <!--<param name="inbound-proxy-media" value="true"/>-->
+    <param name="inbound-late-negotiation" value="true"/>
+    
+<!--<param name="inbound-proxy-media" value="true"/>-->
+修改
+<param name="inbound-proxy-media" value="true"/>
+    
+[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
+    <param name="inbound-proxy-media" value="true"/>
+    <param name="inbound-late-negotiation" value="true"/>    
+		]]>
+		</screen>
+	</section>
+	
+	
+
+	<section id="freeswitch.autoload_configs">
+		<title>autoload_configs 相关配置</title>
+		<section id="xml_curl.conf.xml">
+			<title>xml_curl.conf.xml</title>
+			<para>你是否一直有个疑问，为什么 freeswitch 对数据库不支持不太友好，集成好麻烦。要么使用过时的ODBC，要么安装
+				mod_mariadb、mod_pgsql 插件，这两个插件都不在 docker 版本里面，需要自己解决。
+			</para>
+			<para>直到我找到 autoload_configs/xml_curl.conf.xml
+				插件，解决了我的需求。无需重新编译，它通过请求URL方式获取 XML 配置，你要你生成与 directory 中一样结构的 XML
+				返回，就能完成用户登陆
+			</para>
+			<para>确认域配置</para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# vim /etc/freeswitch/vars.xml
+默认	
+  <X-PRE-PROCESS cmd="set" data="domain=$${local_ip_v4}"/>
+改为
+  <X-PRE-PROCESS cmd="set" data="domain=sip.netkiller.cn"/>			
+			]]>
+			</screen>
+			<para>启用模块</para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# cp /etc/freeswitch/autoload_configs/modules.conf.xml{,.backup}
+[root@netkiller ~]# vim /etc/freeswitch/autoload_configs/modules.conf.xml
+    <!-- <load module="mod_xml_curl"/> -->			
+			]]>
+			</screen>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# cat /etc/freeswitch/autoload_configs/xml_curl.conf.xml 
+<configuration name="xml_curl.conf" description="cURL XML Gateway">
+  <bindings>
+    <binding name="example">
+      <!-- Allow to bind on a particular IP for requests sent -->
+      <!--<param name="bind-local" value="$${local_ip_v4}" />-->
+      <!-- The url to a gateway cgi that can generate xml similar to
+	   what's in this file only on-the-fly (leave it commented if you dont
+	   need it) -->
+      <!-- one or more |-delim of configuration|directory|dialplan -->
+      <!-- <param name="gateway-url" value="http://www.freeswitch.org/gateway.xml" bindings="dialplan"/> -->
+      <!-- set this to provide authentication credentials to the server -->
+      <!--<param name="gateway-credentials" value="muser:mypass"/>-->
+      <!--<param name="auth-scheme" value="basic"/>-->
+
+      <!-- optional: this will enable the CA root certificate check by libcurl to
+           verify that the certificate was issued by a major Certificate Authority.
+           note: default value is disabled. only enable if you want this! -->
+      <!--<param name="enable-cacert-check" value="true"/>-->
+      <!-- optional: verify that the server is actually the one listed in the cert -->
+      <!-- <param name="enable-ssl-verifyhost" value="true"/> -->
+
+      <!-- optional: these options can be used to specify custom SSL certificates
+           to use for HTTPS communications. Either use both options or neither.
+           Specify your public key with 'ssl-cert-path' and the private key with
+           'ssl-key-path'. If your private key has a password, specify it with
+           'ssl-key-password'. -->
+      <!-- <param name="ssl-cert-path" value="$${certs_dir}/public_key.pem"/> -->
+      <!-- <param name="ssl-key-path" value="$${certs_dir}/private_key.pem"/> -->
+      <!-- <param name="ssl-key-password" value="MyPrivateKeyPassword"/> -->
+      <!-- optional timeout -->
+      <!-- <param name="timeout" value="10"/> -->
+
+      <!-- optional: use a custom CA certificate in PEM format to verify the peer
+           with. This is useful if you are acting as your own certificate authority.
+           note: only makes sense if used in combination with "enable-cacert-check." -->
+      <!-- <param name="ssl-cacert-file" value="$${certs_dir}/cacert.pem"/> -->
+
+      <!-- optional: specify the SSL version to force HTTPS to use. Valid options are
+           "SSLv3" and "TLSv1". Otherwise libcurl will auto-negotiate the version. -->
+      <!-- <param name="ssl-version" value="TLSv1"/> -->
+
+      <!-- optional: enables cookies and stores them in the specified file. -->
+      <!-- <param name="cookie-file" value="$${temp_dir}/cookie-mod_xml_curl.txt"/> -->
+
+      <!-- one or more of these imply you want to pick the exact variables that are transmitted -->
+      <!--<param name="enable-post-var" value="Unique-ID"/>-->
+    </binding>
+  </bindings>
+</configuration>			
+			]]>
+			</screen>
+			<para>先备份配置文件</para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# cp /etc/freeswitch/autoload_configs/xml_curl.conf.xml{,.backup}			
+			]]>
+			</screen>
+			<para>然后按照下面修改</para>
+			<screen>
+			<![CDATA[
+<configuration name="xml_curl.conf" description="cURL XML Gateway">
+  <bindings>
+    <binding name="directory">
+      <param name="gateway-url" value="https://sip.netkiller.cn/api/freeswitch/directory" bindings="directory"/>
+      <param name="gateway-credentials" value="user:password"/>
+      <param name="auth-scheme" value="basic"/>
+      <param name="enable-cacert-check" value="true"/>
+      <param name="enable-ssl-verifyhost" value="true"/>
+      <param name="timeout" value="10"/>
+    </binding>
+  </bindings>
+</configuration>
+			]]>
+			</screen>
+			<para>这里只改两处</para>
+			<screen>
+			<![CDATA[
+# 我的接口地址： https://sip.netkiller.cn/api/freeswitch/directory
+<param name="gateway-url" value="https://sip.netkiller.cn/api/freeswitch/directory" bindings="directory"/>
+# 接口的 HTTP Auth 认证用户和密码 fs:passw04d
+<param name="gateway-credentials" value="fs:passw04d"/>
+			]]>
+			</screen>
+			<para>重启 docker 然后检查配置</para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# docker restart freeswitch
+freeswitch
+[root@netkiller ~]# docker exec freeswitch fs_cli -x 'global_getvar domain'
+sip.netkiller.cn
+[root@netkiller ~]# docker exec freeswitch fs_cli -x 'module_exists mod_xml_curl'
+true
+[root@netkiller ~]# docker exec freeswitch fs_cli -x 'sofia status profile internal reg'
+
+Registrations:
+=================================================================================================
+Call-ID:    	2_4237643223
+User:       	190@172.22.11.170
+Contact:    	"190" <sip:190@192.168.8.232:5060;fs_nat=yes;fs_path=sip%3A190%40113.83.107.100%3A1577>
+Agent:      	Yealink SIP-T46S 66.86.0.160
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 07:22:03) EXPSECS(1067)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	113.83.107.100
+Port:       	1577
+Auth-User:  	190
+Auth-Realm: 	sip.netkiller.cn
+MWI-Account:	190@172.22.11.170
+
+Call-ID:    	1_2020724393@192.168.1.20
+User:       	1000@172.22.11.170
+Contact:    	"Test" <sip:1000@192.168.1.20:5060;fs_nat=yes;fs_path=sip%3A1000%40120.229.34.208%3A2737>
+Agent:      	Yealink SIP-T21P_E2 52.81.0.115
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 07:36:38) EXPSECS(1942)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	120.229.34.208
+Port:       	2737
+Auth-User:  	1000
+Auth-Realm: 	sip.netkiller.cn
+MWI-Account:	1000@172.22.11.170
+
+Call-ID:    	33971259036030-2398109841074@112.236.186.163
+User:       	258@172.22.11.170
+Contact:    	"258" <sip:258@112.236.186.163:5091>
+Agent:      	NewRock NRP1202 1.1.52 00:0e:a9:0a:21:e1
+Status:     	Registered(UDP)(unknown) EXP(2026-12-09 07:37:17) EXPSECS(1981)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	112.236.186.163
+Port:       	5091
+Auth-User:  	258
+Auth-Realm: 	sip.netkiller.cn
+MWI-Account:	258@172.22.11.170
+
+Call-ID:    	0_1381434556@192.168.23.5
+User:       	172@172.22.11.170
+Contact:    	"172" <sip:172@192.168.23.5:5060;fs_nat=yes;fs_path=sip%3A172%40183.23.193.188%3A9731>
+Agent:      	Yealink SIP-T21P_E2 52.81.0.115
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 07:52:38) EXPSECS(2902)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	183.23.193.188
+Port:       	9731
+Auth-User:  	172
+Auth-Realm: 	sip.netkiller.cn
+MWI-Account:	172@172.22.11.170
+
+Call-ID:    	0_2791180615@192.168.1.20
+User:       	166@172.22.11.170
+Contact:    	"Neo" <sip:166@192.168.1.20:5060;fs_nat=yes;fs_path=sip%3A166%40120.229.34.208%3A2737>
+Agent:      	Yealink SIP-T21P_E2 52.81.0.115
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 07:52:41) EXPSECS(2905)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	120.229.34.208
+Port:       	2737
+Auth-User:  	166
+Auth-Realm: 	sip.netkiller.cn
+MWI-Account:	166@172.22.11.170
+
+Call-ID:    	gn5PcyokVPX412sNQO81w2a92wkESdP3@192.168.1.194
+User:       	default@172.22.11.170
+Contact:    	"" <sip:default@192.168.1.194:60413;fs_nat=yes;fs_path=sip%3Adefault%40108.181.9.83%3A60413>
+Agent:      	Linphone/3.12.0 (belle-sip/1.6.3)
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 07:56:55) EXPSECS(3159)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	108.181.9.83
+Port:       	60413
+Auth-User:  	default
+Auth-Realm: 	47.112.9.199
+MWI-Account:	default@172.22.11.170
+
+Call-ID:    	1_6b160f56176e4caf52u3c104g5c4d342q1q5k2m_R177
+User:       	177@172.22.11.170
+Contact:    	"" <sip:177@192.168.10.193:37670;transport=udp;avaya-sc-enabled;fs_nat=yes;fs_path=sip%3A177%4014.153.52.32%3A39964%3Btransport%3Dudp%3Bavaya-sc-enabled>
+Agent:      	Avaya one-X Deskphone 7.1.15.2.1 c81fea8bbe82
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 07:06:03) EXPSECS(107)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	14.153.52.32
+Port:       	39964
+Auth-User:  	177
+Auth-Realm: 	sip.netkiller.cn
+MWI-Account:	177@172.22.11.170
+
+Call-ID:    	ZmGWDXAfvGsDt3MbGoTqef0gzSQCLlOg@192.168.1.101
+User:       	default@sip.netkiller.cn
+Contact:    	"" <sip:default@192.168.1.101:13939;fs_nat=yes;fs_path=sip%3Adefault%40108.181.9.83%3A13939>
+Agent:      	Linphone/3.12.0 (belle-sip/1.6.3)
+Status:     	Registered(UDP-NAT)(unknown) EXP(2026-12-09 08:05:07) EXPSECS(3651)
+Ping-Status:	Reachable
+Ping-Time:	0.00
+Host:       	netkiller
+IP:         	108.181.9.83
+Port:       	13939
+Auth-User:  	default
+Auth-Realm: 	47.112.9.199
+MWI-Account:	default@sip.netkiller.cn
+
+Total items returned: 8
+=================================================================================================			
+			]]>
+			</screen>
+			<para>如果是 Docker 安装，可能你会遇到连接补上的问题，有可能是 CURL 的 CA
+				证书过期了。解决办法是吧宿主主机的证书映射过去。
+			</para>
+			<screen>
+			<![CDATA[
+/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem:/etc/ssl/certs/ca-certificates.crt:ro
+			]]>
+			</screen>
+		</section>
+
+	<section id="freeswitch.voicemail">
+		<title>语音邮箱(voicemail)</title>
+		<para>确认 voicemail 模块是否启用</para>
+		<screen>
+		<![CDATA[
+[root@netkiller ~]# grep voicemail /etc/freeswitch/autoload_configs/modules.conf.xml 
+    <load module="mod_voicemail"/>		
+		]]>
+		</screen>
+		<para>语音信箱存储目录</para>
+		<screen>
+		<![CDATA[
+[root@netkiller ~]# ls /var/lib/freeswitch/storage/voicemail/default/sip.netkiller.com/
+1000  1001  1002  1003  1004  1005  1006  1007  1009  1010  1011  1012  1013		
+		]]>
+		</screen>
+		<para>拨打4000，根据提示输入user id和密码，就可以收听到留言了。</para>
+
+	</section><section id="freeswitch.mysql">
 		<title>MySQL 模块配置</title>
 		<section>
 			<title>安装 mariadb</title>
@@ -1658,7 +1924,375 @@ mariadb://Server=localhost;Database=freeswitch;Uid=freeswitch;Pwd=pass;
 			]]>
 			</screen>
 		</section>
-	</section>
+	</section><section id="freeswitch.websocket">
+		<title>Websocket</title>
+		<para>配置 Websocket 证书，使用 certbot 工具可以创建免费 SSL 证书</para>
+		<para>合并 Let’s Encrypt 证书到 wss.pem 文件</para>
+		<para>Certificate is saved at:
+			/etc/letsencrypt/live/netkiller.cn/fullchain.pem
+		</para>
+		<para>Key is saved at:
+			/etc/letsencrypt/live/netkiller.cn/privkey.pem
+		</para>
+		<screen>
+				<![CDATA[
+[root@netkiller ~]# cat /etc/letsencrypt/live/netkiller.cn/fullchain.pem /etc/letsencrypt/live/netkiller.cn/privkey.pem > /etc/freeswitch/tls/wss.pem
+				]]>
+		</screen>
+		<screen>
+				<![CDATA[
+[root@netkiller ~]# vim /etc/freeswitch/sip_profiles/internal.xml
+<param name="ws-binding"  value=":5066"/>
+<param name="wss-binding" value=":7443"/>
+				]]>
+		</screen>
+		<para>检查证书</para>
+		<screen>
+				<![CDATA[
+neo@Mac workspace % openssl s_client -connect pbx.netkiller.cn:7443 > /tmp/test.txt
+Connecting to 120.79.201.161
+depth=2 C=US, O=Internet Security Research Group, CN=ISRG Root X1
+verify return:1
+depth=1 C=US, O=Let's Encrypt, CN=E7
+verify return:1
+depth=0 CN=*.netkiller.cn
+verify return:1
+
+
+neo@Mac workspace % 
+neo@Mac workspace % cat /tmp/test.txt 
+CONNECTED(00000005)
+---
+Certificate chain
+ 0 s:CN=*.netkiller.cn
+   i:C=US, O=Let's Encrypt, CN=E7
+   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
+   v:NotBefore: Feb 10 00:03:11 2026 GMT; NotAfter: May 11 00:03:10 2026 GMT
+ 1 s:C=US, O=Let's Encrypt, CN=E7
+   i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
+   a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
+   v:NotBefore: Mar 13 00:00:00 2024 GMT; NotAfter: Mar 12 23:59:59 2027 GMT
+---
+Server certificate
+-----BEGIN CERTIFICATE-----
+MIIDhzCCAw6gAwIBAgISBYDGIz+ODFmShIvoPOFY6yQHMAoGCCqGSM49BAMDMDIx
+CzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQswCQYDVQQDEwJF
+NzAeFw0yNjAyMTAwMDAzMTFaFw0yNjA1MTEwMDAzMTBaMBkxFzAVBgNVBAMMDiou
+bmV0a2lsbGVyLmNuMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEnEslqbCRqtXc
+aTZthfMQ6a5HEfvlRDBJCSWsUBA2ZaZk+t3uNAtpTtcyRnzbyQDv19uESKdJjdfX
+6FetkZZEF6OCAhswggIXMA4GA1UdDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEF
+BQcDAQYIKwYBBQUHAwIwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUqo1NperddSTG
+v19EejEFi4KbZZIwHwYDVR0jBBgwFoAUrkie3IcdRKBv2qLlYHQEeMKcAIAwMgYI
+KwYBBQUHAQEEJjAkMCIGCCsGAQUFBzAChhZodHRwOi8vZTcuaS5sZW5jci5vcmcv
+MBkGA1UdEQQSMBCCDioubmV0a2lsbGVyLmNuMBMGA1UdIAQMMAowCAYGZ4EMAQIB
+MCwGA1UdHwQlMCMwIaAfoB2GG2h0dHA6Ly9lNy5jLmxlbmNyLm9yZy84LmNybDCC
+AQQGCisGAQQB1nkCBAIEgfUEgfIA8AB2AEmcm2neHXzs/DbezYdkprhbrwqHgBnR
+VVL76esp3fjDAAABnEURhPYAAAQDAEcwRQIgXdNvyVpWZ19eNM84Hqd0DoJlqcU6
+Z584Sj35nYRtc40CIQC8490w4yxsUjQJKZVdoeSNlLduLzs/tmVXIE+PHphL0wB2
+AMs49xWJfIShRF9bwd37yW7ymlnNRwppBYWwyxTDFFjnAAABnEURhQgAAAQDAEcw
+RQIhANxlZboRKZwSzHs9d6MOspV4vWZGKfEf6CZ2Nyt4O2M+AiA3GD55aFi25DSd
+s1r/kZwBpz7i+UPWY0zHy66Qr7bT1jAKBggqhkjOPQQDAwNnADBkAjAmqbMXOD91
+4Aoe8C4KljbS67LyD/cDcEzP7DmO/BFXNWB8LfWi2YcdXMW1rmlqNGECME4U91tv
+zd+lMc+auF1+dS+RxvJGq46Ddv3aetq/kYRTUWko9/2xPYbpcpKzfGrsEQ==
+-----END CERTIFICATE-----
+subject=CN=*.netkiller.cn
+issuer=C=US, O=Let's Encrypt, CN=E7
+---
+No client certificate CA names sent
+Peer signing digest: SHA256
+Peer signature type: ecdsa_secp256r1_sha256
+Peer Temp Key: X25519, 253 bits
+---
+SSL handshake has read 2398 bytes and written 1627 bytes
+Verification: OK
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+Protocol: TLSv1.3
+Server public key is 256 bit
+This TLS version forbids renegotiation.
+Compression: NONE
+Expansion: NONE
+No ALPN negotiated
+Early data was not sent
+Verify return code: 0 (ok)
+---
+HTTP/1.1 400 Bad Request
+Sec-WebSocket-Version: 13
+
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Session-ID: 9C01DBA1BEC52859B5ACB50D9679B2170745410B8D3F4479A9E0BD93B5ACFB27
+    Session-ID-ctx: 
+    Resumption PSK: 5E56D1354DE5640D683F06A8D5A5BC3860EC9FF190DD71DD84BFD94735A3ECA0F9418D6E308ACCD01F7A1822323FFA2F
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 7200 (seconds)
+    TLS session ticket:
+    0000 - c6 e4 6e e1 78 48 0b 90-13 7f a5 d5 ee d5 17 92   ..n.xH..........
+    0010 - ed e9 2f d1 27 d9 8e 29-d2 02 a3 2c ee 10 20 48   ../.'..)...,.. H
+    0020 - d6 7d 88 50 9f 81 e2 ab-85 4e 96 17 b5 42 70 0f   .}.P.....N...Bp.
+    0030 - e7 c4 47 64 aa e4 94 60-5d 2a c8 1f 71 bf 47 73   ..Gd...`]*..q.Gs
+    0040 - 24 91 31 49 6c ba e3 79-9d 0f 8b 8f 34 c2 6e ac   $.1Il..y....4.n.
+    0050 - cc b3 e6 f5 26 ee 68 99-b0 04 94 19 79 8a 71 c8   ....&.h.....y.q.
+    0060 - 4b 2b fe 06 42 cc 37 89-7c e7 2a 18 6c d7 bb 36   K+..B.7.|.*.l..6
+    0070 - 69 e4 28 4a d9 ac 51 d1-98 04 73 7a 98 19 87 a6   i.(J..Q...sz....
+    0080 - e9 ef d3 48 6e c4 7b b0-4d da 27 d4 50 fe 39 ab   ...Hn.{.M.'.P.9.
+    0090 - 64 40 f8 e7 6b 27 23 fa-80 06 7f 72 df 58 21 8d   d@..k'#....r.X!.
+    00a0 - 40 67 c6 f6 c7 06 9b ca-a1 21 b5 b1 c2 cf af e8   @g.......!......
+    00b0 - e9 1a 2f de 94 61 c6 3b-7e 3e d7 e6 90 08 b8 28   ../..a.;~>.....(
+    00c0 - 20 31 34 07 64 53 61 5b-8b da 95 37 7f a6 1d de    14.dSa[...7....
+
+    Start Time: 1770698951
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+---
+Post-Handshake New Session Ticket arrived:
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Session-ID: 48BBF0CAEA2D59EB2F47501D436B5887285B1612A4D0341FF00E82896C0FDC59
+    Session-ID-ctx: 
+    Resumption PSK: C9018964C38D7A4764FFC0B0A80B38AC7A2969EB61D6180695E5033F3374CA5944D1E74A9E5B91DD177BA5EF47E840D9
+    PSK identity: None
+    PSK identity hint: None
+    SRP username: None
+    TLS session ticket lifetime hint: 7200 (seconds)
+    TLS session ticket:
+    0000 - c6 e4 6e e1 78 48 0b 90-13 7f a5 d5 ee d5 17 92   ..n.xH..........
+    0010 - 43 21 fd 01 6b 00 b4 13-c2 dc 72 9b 3c 0f 7c 2c   C!..k.....r.<.|,
+    0020 - 13 75 0f 1b e9 7f 19 8e-b8 bb 82 f5 39 f0 c4 9a   .u..........9...
+    0030 - 22 d7 bf ee 36 8e e9 e6-09 03 49 4f 13 4a da 9e   "...6.....IO.J..
+    0040 - 29 f3 13 3f 31 e5 75 7e-ba 30 38 d0 d9 e9 aa a8   )..?1.u~.08.....
+    0050 - 56 32 6a 6e d2 f4 76 d9-94 53 3b e8 8f 22 f3 45   V2jn..v..S;..".E
+    0060 - 3f 7f 46 39 0f 01 5e 1e-21 34 ad 77 59 c4 2e e2   ?.F9..^.!4.wY...
+    0070 - 69 48 34 bd ef 53 35 20-28 d4 11 a6 f5 a1 75 f9   iH4..S5 (.....u.
+    0080 - 13 0b 4b a4 1b 1d b9 4c-97 f2 6d f7 f5 03 59 58   ..K....L..m...YX
+    0090 - 12 c2 fb 5c 5b 09 25 37-41 39 62 6f 60 ad 16 93   ...\[.%7A9bo`...
+    00a0 - 4d b8 40 26 65 df 8a f0-36 49 1b 14 29 dd fe 24   M.@&e...6I..)..$
+    00b0 - 86 1e 22 55 ec 97 c9 17-76 44 40 c5 9a 2a 9e 26   .."U....vD@..*.&
+    00c0 - f3 70 5e 19 ee d1 e5 22-73 4b fa 15 89 0e 3c a6   .p^...."sK....<.
+
+    Start Time: 1770698951
+    Timeout   : 7200 (sec)
+    Verify return code: 0 (ok)
+    Extended master secret: no
+    Max Early Data: 0
+---
+read R BLOCK
+closed				
+				]]>
+		</screen>
+		<para>若想禁用 Websocket</para>
+		<screen>
+				<![CDATA[
+[root@netkiller ~]# grep verto autoload_configs/modules.conf.xml 
+          <!-- <load module="mod_verto"/> -->
+          				
+[root@netkiller ~]# cat sip_profiles/internal.xml |egrep "5066|7443"
+            <!-- <param name="ws-binding"  value=":5066"/> -->
+            <!-- <param name="wss-binding" value=":7443"/> -->				
+				]]>
+		</screen>
+		<screen>
+				<![CDATA[
+[root@netkiller ~]# docker exec -it freeswitch fs_cli -x "sofia status profile internal" 
+=================================================================================================
+Name                    internal
+Domain Name             N/A
+Auto-NAT                false
+DBName                  sofia_reg_internal
+Pres Hosts              pbx.netkiller.cn,172.22.11.164
+Dialplan                XML
+Context                 public
+Challenge Realm         auto_from
+RTP-IP                  172.22.11.164
+Ext-RTP-IP              120.79.201.161
+SIP-IP                  172.22.11.164
+Ext-SIP-IP              120.79.201.161
+URL                     sip:mod_sofia@120.79.201.161:5061
+BIND-URL                sip:mod_sofia@120.79.201.161:5061;maddr=172.22.11.164;transport=udp,tcp
+HOLD-MUSIC              local_stream://moh
+OUTBOUND-PROXY          N/A
+CODECS IN               OPUS,G722,PCMU,PCMA,H264,VP8
+CODECS OUT              OPUS,G722,PCMU,PCMA,H264,VP8
+TEL-EVENT               101
+DTMF-MODE               rfc2833
+CNG                     13
+SESSION-TO              0
+MAX-DIALOG              0
+MAX-RECV-RPS            1000
+NOMEDIA                 false
+LATE-NEG                true
+PROXY-MEDIA             false
+AGGRESSIVENAT           false
+CALLS-IN                2
+FAILED-CALLS-IN         0
+CALLS-OUT               1
+FAILED-CALLS-OUT        0
+REGISTRATIONS           9				
+				]]>
+		</screen>
+	</section><section id="freeswitch.verto">
+		<title>Verto</title>
+		<para>Verto 配置文件</para>
+		<screen>
+			<![CDATA[
+[root@netkiller freeswitch]# cat autoload_configs/verto.conf.xml
+<configuration name="verto.conf" description="HTML5 Verto Endpoint">
+
+  <settings>
+    <param name="debug" value="0"/>
+    <!-- <param name="kslog" value="true"/> -->
+    <!-- seconds to wait before hanging up a disconnected channel -->
+    <!-- <param name="detach-timeout-sec" value="120"/> -->
+    <!-- enable broadcasting all FreeSWITCH events in Verto -->
+    <!-- <param name="enable-fs-events" value="false"/> -->
+    <!-- enable broadcasting FreeSWITCH presence events in Verto -->
+    <!-- <param name="enable-presence" value="true"/> -->
+  </settings>
+
+  <profiles>
+    <profile name="default-v4">
+      <param name="bind-local" value="$${local_ip_v4}:8081"/>
+      <param name="bind-local" value="$${local_ip_v4}:8082" secure="true"/>
+      <param name="force-register-domain" value="$${domain}"/>
+      <param name="secure-combined" value="$${certs_dir}/wss.pem"/>
+      <param name="secure-chain" value="$${certs_dir}/wss.pem"/>
+      <param name="userauth" value="true"/>
+      <!-- setting this to true will allow anyone to register even with no account so use with care -->
+      <param name="blind-reg" value="false"/>
+      <param name="mcast-ip" value="224.1.1.1"/>
+      <param name="mcast-port" value="1337"/>
+      <param name="rtp-ip" value="$${local_ip_v4}"/>
+      <param name="ext-rtp-ip" value="$${external_rtp_ip}"/>
+      <param name="local-network" value="localnet.auto"/>
+      <param name="outbound-codec-string" value="opus,h264,vp8"/>
+      <param name="inbound-codec-string" value="opus,h264,vp8"/>
+
+      <param name="apply-candidate-acl" value="localnet.auto"/>
+      <param name="apply-candidate-acl" value="wan_v4.auto"/>
+      <param name="apply-candidate-acl" value="rfc1918.auto"/>
+      <param name="apply-candidate-acl" value="any_v4.auto"/>
+      <param name="timer-name" value="soft"/>
+      
+    </profile>
+
+    <profile name="default-v6">
+      <param name="bind-local" value="[$${local_ip_v6}]:8081"/>
+      <param name="bind-local" value="[$${local_ip_v6}]:8082" secure="true"/>
+      <param name="force-register-domain" value="$${domain}"/>
+      <param name="secure-combined" value="$${certs_dir}/wss.pem"/>
+      <param name="secure-chain" value="$${certs_dir}/wss.pem"/>
+      <param name="userauth" value="true"/>
+      <!-- setting this to true will allow anyone to register even with no account so use with care -->
+      <param name="blind-reg" value="false"/>
+      <param name="rtp-ip" value="$${local_ip_v6}"/>
+      <!--  <param name="ext-rtp-ip" value=""/> -->
+      <param name="outbound-codec-string" value="opus,h264,vp8"/>
+      <param name="inbound-codec-string" value="opus,h264,vp8"/>
+
+      <param name="apply-candidate-acl" value="wan_v6.auto"/>
+      <param name="apply-candidate-acl" value="rfc1918.auto"/>
+      <param name="apply-candidate-acl" value="any_v6.auto"/>
+      <param name="apply-candidate-acl" value="wan_v4.auto"/>
+      <param name="apply-candidate-acl" value="any_v4.auto"/>
+      <param name="timer-name" value="soft"/>
+      
+    </profile>
+  </profiles>
+</configuration>			
+			]]>
+		</screen>
+		<screen>
+			<![CDATA[
+[root@netkiller freeswitch]# grep -r mod_verto *
+autoload_configs/modules.conf.xml:    <load module="mod_verto"/>	
+
+[root@netkiller freeswitch]# grep -r mod_rtc *
+autoload_configs/modules.conf.xml:    <load module="mod_rtc"/>		
+			]]>
+		</screen>
+		<para>禁用 SSL</para>
+		<screen>
+			<![CDATA[
+<param name="bind-local" value="$${local_ip_v4}:8082" secure="false"/>			
+			]]>
+		</screen>
+		<para>增加 VP9 视频编码</para>
+		<screen>
+			<![CDATA[
+[root@netkiller sip]# vim /etc/freeswitch/autoload_configs/verto.conf.xml			
+<param name="outbound-codec-string" value="opus,vp9,h264,vp8"/>
+<param name="inbound-codec-string" value="opus,vp9,h264,vp8"/>
+
+[root@netkiller opt]# vim /etc/freeswitch/vars.xml
+  <X-PRE-PROCESS cmd="set" data="global_codec_prefs=OPUS,G722,PCMU,PCMA,VP9,H264,VP8"/>
+  <X-PRE-PROCESS cmd="set" data="outbound_codec_prefs=OPUS,G722,PCMU,PCMA,VP9,H264,VP8"/>
+			]]>
+		</screen>
+		<para>调整 verto 编码顺序</para>
+		<screen>
+			<![CDATA[
+```
+// 示例，verto communicator 配置
+var verto = new Verto({
+  ...
+  videoParams: {
+    codecs: ["vp9", "vp8", "h264"]
+  }
+});
+```			
+			]]>
+		</screen>
+		<para>调试 verto</para>
+		<screen>
+			<![CDATA[
+### fs_cli 打开调试看日志：
+verto debug 10
+
+### 查看当前通道使用编码
+show channels
+			
+			]]>
+		</screen>
+		<para></para>
+		<screen>
+			<![CDATA[
+<!-- <param name="enable-fs-events" value="false"/> -->	
+<param name="enable-fs-events" value="true"/>
+			]]>
+		</screen>
+		<para>允许事件频道</para>
+		<screen>
+			<![CDATA[
+[root@netkiller ~]# grep channel /etc/freeswitch/directory/default.xml
+      <!-- <param name="jsonrpc-allowed-event-channels" value="demo,conference,presence"/> -->			
+改为
+      <param name="jsonrpc-allowed-event-channels" value="demo,conference,presence"/>
+			]]>
+		</screen>
+		<para>我的例子，我需要user用来订阅在线用户，chat用于聊天</para>
+		<screen>
+		<![CDATA[
+    <params>
+      <param name="dial-string" value="{^^:sip_invite_domain=${dialed_domain}:presence_id=${dialed_user}@${dialed_domain}}${sofia_contact(*/${dialed_user}@${dialed_domain})},${verto_contact(${dialed_user}@${dialed_domain})}"/>
+      <!-- These are required for Verto to function properly -->
+      <param name="jsonrpc-allowed-methods" value="verto"/>
+      <param name="jsonrpc-allowed-event-channels" value="user,chat,demo,conference,presence"/>
+    </params>		
+		]]>
+		</screen>
+	</section></section>
+
+	
 
 	<section id="freeswitch.fs_cli">
 		<title>fs_cli</title>
@@ -2559,375 +3193,9 @@ Certificate:
 			</screen>
 		</section>
 	</section>
-	<section id="freeswitch.websocket">
-		<title>Websocket</title>
-		<para>配置 Websocket 证书，使用 certbot 工具可以创建免费 SSL 证书</para>
-		<para>合并 Let’s Encrypt 证书到 wss.pem 文件</para>
-		<para>Certificate is saved at:
-			/etc/letsencrypt/live/netkiller.cn/fullchain.pem
-		</para>
-		<para>Key is saved at:
-			/etc/letsencrypt/live/netkiller.cn/privkey.pem
-		</para>
-		<screen>
-				<![CDATA[
-[root@netkiller ~]# cat /etc/letsencrypt/live/netkiller.cn/fullchain.pem /etc/letsencrypt/live/netkiller.cn/privkey.pem > /etc/freeswitch/tls/wss.pem
-				]]>
-		</screen>
-		<screen>
-				<![CDATA[
-[root@netkiller ~]# vim /etc/freeswitch/sip_profiles/internal.xml
-<param name="ws-binding"  value=":5066"/>
-<param name="wss-binding" value=":7443"/>
-				]]>
-		</screen>
-		<para>检查证书</para>
-		<screen>
-				<![CDATA[
-neo@Mac workspace % openssl s_client -connect pbx.netkiller.cn:7443 > /tmp/test.txt
-Connecting to 120.79.201.161
-depth=2 C=US, O=Internet Security Research Group, CN=ISRG Root X1
-verify return:1
-depth=1 C=US, O=Let's Encrypt, CN=E7
-verify return:1
-depth=0 CN=*.netkiller.cn
-verify return:1
+	
 
-
-neo@Mac workspace % 
-neo@Mac workspace % cat /tmp/test.txt 
-CONNECTED(00000005)
----
-Certificate chain
- 0 s:CN=*.netkiller.cn
-   i:C=US, O=Let's Encrypt, CN=E7
-   a:PKEY: EC, (prime256v1); sigalg: ecdsa-with-SHA384
-   v:NotBefore: Feb 10 00:03:11 2026 GMT; NotAfter: May 11 00:03:10 2026 GMT
- 1 s:C=US, O=Let's Encrypt, CN=E7
-   i:C=US, O=Internet Security Research Group, CN=ISRG Root X1
-   a:PKEY: EC, (secp384r1); sigalg: sha256WithRSAEncryption
-   v:NotBefore: Mar 13 00:00:00 2024 GMT; NotAfter: Mar 12 23:59:59 2027 GMT
----
-Server certificate
------BEGIN CERTIFICATE-----
-MIIDhzCCAw6gAwIBAgISBYDGIz+ODFmShIvoPOFY6yQHMAoGCCqGSM49BAMDMDIx
-CzAJBgNVBAYTAlVTMRYwFAYDVQQKEw1MZXQncyBFbmNyeXB0MQswCQYDVQQDEwJF
-NzAeFw0yNjAyMTAwMDAzMTFaFw0yNjA1MTEwMDAzMTBaMBkxFzAVBgNVBAMMDiou
-bmV0a2lsbGVyLmNuMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEnEslqbCRqtXc
-aTZthfMQ6a5HEfvlRDBJCSWsUBA2ZaZk+t3uNAtpTtcyRnzbyQDv19uESKdJjdfX
-6FetkZZEF6OCAhswggIXMA4GA1UdDwEB/wQEAwIHgDAdBgNVHSUEFjAUBggrBgEF
-BQcDAQYIKwYBBQUHAwIwDAYDVR0TAQH/BAIwADAdBgNVHQ4EFgQUqo1NperddSTG
-v19EejEFi4KbZZIwHwYDVR0jBBgwFoAUrkie3IcdRKBv2qLlYHQEeMKcAIAwMgYI
-KwYBBQUHAQEEJjAkMCIGCCsGAQUFBzAChhZodHRwOi8vZTcuaS5sZW5jci5vcmcv
-MBkGA1UdEQQSMBCCDioubmV0a2lsbGVyLmNuMBMGA1UdIAQMMAowCAYGZ4EMAQIB
-MCwGA1UdHwQlMCMwIaAfoB2GG2h0dHA6Ly9lNy5jLmxlbmNyLm9yZy84LmNybDCC
-AQQGCisGAQQB1nkCBAIEgfUEgfIA8AB2AEmcm2neHXzs/DbezYdkprhbrwqHgBnR
-VVL76esp3fjDAAABnEURhPYAAAQDAEcwRQIgXdNvyVpWZ19eNM84Hqd0DoJlqcU6
-Z584Sj35nYRtc40CIQC8490w4yxsUjQJKZVdoeSNlLduLzs/tmVXIE+PHphL0wB2
-AMs49xWJfIShRF9bwd37yW7ymlnNRwppBYWwyxTDFFjnAAABnEURhQgAAAQDAEcw
-RQIhANxlZboRKZwSzHs9d6MOspV4vWZGKfEf6CZ2Nyt4O2M+AiA3GD55aFi25DSd
-s1r/kZwBpz7i+UPWY0zHy66Qr7bT1jAKBggqhkjOPQQDAwNnADBkAjAmqbMXOD91
-4Aoe8C4KljbS67LyD/cDcEzP7DmO/BFXNWB8LfWi2YcdXMW1rmlqNGECME4U91tv
-zd+lMc+auF1+dS+RxvJGq46Ddv3aetq/kYRTUWko9/2xPYbpcpKzfGrsEQ==
------END CERTIFICATE-----
-subject=CN=*.netkiller.cn
-issuer=C=US, O=Let's Encrypt, CN=E7
----
-No client certificate CA names sent
-Peer signing digest: SHA256
-Peer signature type: ecdsa_secp256r1_sha256
-Peer Temp Key: X25519, 253 bits
----
-SSL handshake has read 2398 bytes and written 1627 bytes
-Verification: OK
----
-New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
-Protocol: TLSv1.3
-Server public key is 256 bit
-This TLS version forbids renegotiation.
-Compression: NONE
-Expansion: NONE
-No ALPN negotiated
-Early data was not sent
-Verify return code: 0 (ok)
----
-HTTP/1.1 400 Bad Request
-Sec-WebSocket-Version: 13
-
----
-Post-Handshake New Session Ticket arrived:
-SSL-Session:
-    Protocol  : TLSv1.3
-    Cipher    : TLS_AES_256_GCM_SHA384
-    Session-ID: 9C01DBA1BEC52859B5ACB50D9679B2170745410B8D3F4479A9E0BD93B5ACFB27
-    Session-ID-ctx: 
-    Resumption PSK: 5E56D1354DE5640D683F06A8D5A5BC3860EC9FF190DD71DD84BFD94735A3ECA0F9418D6E308ACCD01F7A1822323FFA2F
-    PSK identity: None
-    PSK identity hint: None
-    SRP username: None
-    TLS session ticket lifetime hint: 7200 (seconds)
-    TLS session ticket:
-    0000 - c6 e4 6e e1 78 48 0b 90-13 7f a5 d5 ee d5 17 92   ..n.xH..........
-    0010 - ed e9 2f d1 27 d9 8e 29-d2 02 a3 2c ee 10 20 48   ../.'..)...,.. H
-    0020 - d6 7d 88 50 9f 81 e2 ab-85 4e 96 17 b5 42 70 0f   .}.P.....N...Bp.
-    0030 - e7 c4 47 64 aa e4 94 60-5d 2a c8 1f 71 bf 47 73   ..Gd...`]*..q.Gs
-    0040 - 24 91 31 49 6c ba e3 79-9d 0f 8b 8f 34 c2 6e ac   $.1Il..y....4.n.
-    0050 - cc b3 e6 f5 26 ee 68 99-b0 04 94 19 79 8a 71 c8   ....&.h.....y.q.
-    0060 - 4b 2b fe 06 42 cc 37 89-7c e7 2a 18 6c d7 bb 36   K+..B.7.|.*.l..6
-    0070 - 69 e4 28 4a d9 ac 51 d1-98 04 73 7a 98 19 87 a6   i.(J..Q...sz....
-    0080 - e9 ef d3 48 6e c4 7b b0-4d da 27 d4 50 fe 39 ab   ...Hn.{.M.'.P.9.
-    0090 - 64 40 f8 e7 6b 27 23 fa-80 06 7f 72 df 58 21 8d   d@..k'#....r.X!.
-    00a0 - 40 67 c6 f6 c7 06 9b ca-a1 21 b5 b1 c2 cf af e8   @g.......!......
-    00b0 - e9 1a 2f de 94 61 c6 3b-7e 3e d7 e6 90 08 b8 28   ../..a.;~>.....(
-    00c0 - 20 31 34 07 64 53 61 5b-8b da 95 37 7f a6 1d de    14.dSa[...7....
-
-    Start Time: 1770698951
-    Timeout   : 7200 (sec)
-    Verify return code: 0 (ok)
-    Extended master secret: no
-    Max Early Data: 0
----
-read R BLOCK
----
-Post-Handshake New Session Ticket arrived:
-SSL-Session:
-    Protocol  : TLSv1.3
-    Cipher    : TLS_AES_256_GCM_SHA384
-    Session-ID: 48BBF0CAEA2D59EB2F47501D436B5887285B1612A4D0341FF00E82896C0FDC59
-    Session-ID-ctx: 
-    Resumption PSK: C9018964C38D7A4764FFC0B0A80B38AC7A2969EB61D6180695E5033F3374CA5944D1E74A9E5B91DD177BA5EF47E840D9
-    PSK identity: None
-    PSK identity hint: None
-    SRP username: None
-    TLS session ticket lifetime hint: 7200 (seconds)
-    TLS session ticket:
-    0000 - c6 e4 6e e1 78 48 0b 90-13 7f a5 d5 ee d5 17 92   ..n.xH..........
-    0010 - 43 21 fd 01 6b 00 b4 13-c2 dc 72 9b 3c 0f 7c 2c   C!..k.....r.<.|,
-    0020 - 13 75 0f 1b e9 7f 19 8e-b8 bb 82 f5 39 f0 c4 9a   .u..........9...
-    0030 - 22 d7 bf ee 36 8e e9 e6-09 03 49 4f 13 4a da 9e   "...6.....IO.J..
-    0040 - 29 f3 13 3f 31 e5 75 7e-ba 30 38 d0 d9 e9 aa a8   )..?1.u~.08.....
-    0050 - 56 32 6a 6e d2 f4 76 d9-94 53 3b e8 8f 22 f3 45   V2jn..v..S;..".E
-    0060 - 3f 7f 46 39 0f 01 5e 1e-21 34 ad 77 59 c4 2e e2   ?.F9..^.!4.wY...
-    0070 - 69 48 34 bd ef 53 35 20-28 d4 11 a6 f5 a1 75 f9   iH4..S5 (.....u.
-    0080 - 13 0b 4b a4 1b 1d b9 4c-97 f2 6d f7 f5 03 59 58   ..K....L..m...YX
-    0090 - 12 c2 fb 5c 5b 09 25 37-41 39 62 6f 60 ad 16 93   ...\[.%7A9bo`...
-    00a0 - 4d b8 40 26 65 df 8a f0-36 49 1b 14 29 dd fe 24   M.@&e...6I..)..$
-    00b0 - 86 1e 22 55 ec 97 c9 17-76 44 40 c5 9a 2a 9e 26   .."U....vD@..*.&
-    00c0 - f3 70 5e 19 ee d1 e5 22-73 4b fa 15 89 0e 3c a6   .p^...."sK....<.
-
-    Start Time: 1770698951
-    Timeout   : 7200 (sec)
-    Verify return code: 0 (ok)
-    Extended master secret: no
-    Max Early Data: 0
----
-read R BLOCK
-closed				
-				]]>
-		</screen>
-		<para>若想禁用 Websocket</para>
-		<screen>
-				<![CDATA[
-[root@netkiller ~]# grep verto autoload_configs/modules.conf.xml 
-          <!-- <load module="mod_verto"/> -->
-          				
-[root@netkiller ~]# cat sip_profiles/internal.xml |egrep "5066|7443"
-            <!-- <param name="ws-binding"  value=":5066"/> -->
-            <!-- <param name="wss-binding" value=":7443"/> -->				
-				]]>
-		</screen>
-		<screen>
-				<![CDATA[
-[root@netkiller ~]# docker exec -it freeswitch fs_cli -x "sofia status profile internal" 
-=================================================================================================
-Name                    internal
-Domain Name             N/A
-Auto-NAT                false
-DBName                  sofia_reg_internal
-Pres Hosts              pbx.netkiller.cn,172.22.11.164
-Dialplan                XML
-Context                 public
-Challenge Realm         auto_from
-RTP-IP                  172.22.11.164
-Ext-RTP-IP              120.79.201.161
-SIP-IP                  172.22.11.164
-Ext-SIP-IP              120.79.201.161
-URL                     sip:mod_sofia@120.79.201.161:5061
-BIND-URL                sip:mod_sofia@120.79.201.161:5061;maddr=172.22.11.164;transport=udp,tcp
-HOLD-MUSIC              local_stream://moh
-OUTBOUND-PROXY          N/A
-CODECS IN               OPUS,G722,PCMU,PCMA,H264,VP8
-CODECS OUT              OPUS,G722,PCMU,PCMA,H264,VP8
-TEL-EVENT               101
-DTMF-MODE               rfc2833
-CNG                     13
-SESSION-TO              0
-MAX-DIALOG              0
-MAX-RECV-RPS            1000
-NOMEDIA                 false
-LATE-NEG                true
-PROXY-MEDIA             false
-AGGRESSIVENAT           false
-CALLS-IN                2
-FAILED-CALLS-IN         0
-CALLS-OUT               1
-FAILED-CALLS-OUT        0
-REGISTRATIONS           9				
-				]]>
-		</screen>
-	</section>
-
-	<section id="freeswitch.verto">
-		<title>Verto</title>
-		<para>Verto 配置文件</para>
-		<screen>
-			<![CDATA[
-[root@netkiller freeswitch]# cat autoload_configs/verto.conf.xml
-<configuration name="verto.conf" description="HTML5 Verto Endpoint">
-
-  <settings>
-    <param name="debug" value="0"/>
-    <!-- <param name="kslog" value="true"/> -->
-    <!-- seconds to wait before hanging up a disconnected channel -->
-    <!-- <param name="detach-timeout-sec" value="120"/> -->
-    <!-- enable broadcasting all FreeSWITCH events in Verto -->
-    <!-- <param name="enable-fs-events" value="false"/> -->
-    <!-- enable broadcasting FreeSWITCH presence events in Verto -->
-    <!-- <param name="enable-presence" value="true"/> -->
-  </settings>
-
-  <profiles>
-    <profile name="default-v4">
-      <param name="bind-local" value="$${local_ip_v4}:8081"/>
-      <param name="bind-local" value="$${local_ip_v4}:8082" secure="true"/>
-      <param name="force-register-domain" value="$${domain}"/>
-      <param name="secure-combined" value="$${certs_dir}/wss.pem"/>
-      <param name="secure-chain" value="$${certs_dir}/wss.pem"/>
-      <param name="userauth" value="true"/>
-      <!-- setting this to true will allow anyone to register even with no account so use with care -->
-      <param name="blind-reg" value="false"/>
-      <param name="mcast-ip" value="224.1.1.1"/>
-      <param name="mcast-port" value="1337"/>
-      <param name="rtp-ip" value="$${local_ip_v4}"/>
-      <param name="ext-rtp-ip" value="$${external_rtp_ip}"/>
-      <param name="local-network" value="localnet.auto"/>
-      <param name="outbound-codec-string" value="opus,h264,vp8"/>
-      <param name="inbound-codec-string" value="opus,h264,vp8"/>
-
-      <param name="apply-candidate-acl" value="localnet.auto"/>
-      <param name="apply-candidate-acl" value="wan_v4.auto"/>
-      <param name="apply-candidate-acl" value="rfc1918.auto"/>
-      <param name="apply-candidate-acl" value="any_v4.auto"/>
-      <param name="timer-name" value="soft"/>
-      
-    </profile>
-
-    <profile name="default-v6">
-      <param name="bind-local" value="[$${local_ip_v6}]:8081"/>
-      <param name="bind-local" value="[$${local_ip_v6}]:8082" secure="true"/>
-      <param name="force-register-domain" value="$${domain}"/>
-      <param name="secure-combined" value="$${certs_dir}/wss.pem"/>
-      <param name="secure-chain" value="$${certs_dir}/wss.pem"/>
-      <param name="userauth" value="true"/>
-      <!-- setting this to true will allow anyone to register even with no account so use with care -->
-      <param name="blind-reg" value="false"/>
-      <param name="rtp-ip" value="$${local_ip_v6}"/>
-      <!--  <param name="ext-rtp-ip" value=""/> -->
-      <param name="outbound-codec-string" value="opus,h264,vp8"/>
-      <param name="inbound-codec-string" value="opus,h264,vp8"/>
-
-      <param name="apply-candidate-acl" value="wan_v6.auto"/>
-      <param name="apply-candidate-acl" value="rfc1918.auto"/>
-      <param name="apply-candidate-acl" value="any_v6.auto"/>
-      <param name="apply-candidate-acl" value="wan_v4.auto"/>
-      <param name="apply-candidate-acl" value="any_v4.auto"/>
-      <param name="timer-name" value="soft"/>
-      
-    </profile>
-  </profiles>
-</configuration>			
-			]]>
-		</screen>
-		<screen>
-			<![CDATA[
-[root@netkiller freeswitch]# grep -r mod_verto *
-autoload_configs/modules.conf.xml:    <load module="mod_verto"/>	
-
-[root@netkiller freeswitch]# grep -r mod_rtc *
-autoload_configs/modules.conf.xml:    <load module="mod_rtc"/>		
-			]]>
-		</screen>
-		<para>禁用 SSL</para>
-		<screen>
-			<![CDATA[
-<param name="bind-local" value="$${local_ip_v4}:8082" secure="false"/>			
-			]]>
-		</screen>
-		<para>增加 VP9 视频编码</para>
-		<screen>
-			<![CDATA[
-[root@netkiller sip]# vim /etc/freeswitch/autoload_configs/verto.conf.xml			
-<param name="outbound-codec-string" value="opus,vp9,h264,vp8"/>
-<param name="inbound-codec-string" value="opus,vp9,h264,vp8"/>
-
-[root@netkiller opt]# vim /etc/freeswitch/vars.xml
-  <X-PRE-PROCESS cmd="set" data="global_codec_prefs=OPUS,G722,PCMU,PCMA,VP9,H264,VP8"/>
-  <X-PRE-PROCESS cmd="set" data="outbound_codec_prefs=OPUS,G722,PCMU,PCMA,VP9,H264,VP8"/>
-			]]>
-		</screen>
-		<para>调整 verto 编码顺序</para>
-		<screen>
-			<![CDATA[
-```
-// 示例，verto communicator 配置
-var verto = new Verto({
-  ...
-  videoParams: {
-    codecs: ["vp9", "vp8", "h264"]
-  }
-});
-```			
-			]]>
-		</screen>
-		<para>调试 verto</para>
-		<screen>
-			<![CDATA[
-### fs_cli 打开调试看日志：
-verto debug 10
-
-### 查看当前通道使用编码
-show channels
-			
-			]]>
-		</screen>
-		<para></para>
-		<screen>
-			<![CDATA[
-<!-- <param name="enable-fs-events" value="false"/> -->	
-<param name="enable-fs-events" value="true"/>
-			]]>
-		</screen>
-		<para>允许事件频道</para>
-		<screen>
-			<![CDATA[
-[root@netkiller ~]# grep channel /etc/freeswitch/directory/default.xml
-      <!-- <param name="jsonrpc-allowed-event-channels" value="demo,conference,presence"/> -->			
-改为
-      <param name="jsonrpc-allowed-event-channels" value="demo,conference,presence"/>
-			]]>
-		</screen>
-		<para>我的例子，我需要user用来订阅在线用户，chat用于聊天</para>
-		<screen>
-		<![CDATA[
-    <params>
-      <param name="dial-string" value="{^^:sip_invite_domain=${dialed_domain}:presence_id=${dialed_user}@${dialed_domain}}${sofia_contact(*/${dialed_user}@${dialed_domain})},${verto_contact(${dialed_user}@${dialed_domain})}"/>
-      <!-- These are required for Verto to function properly -->
-      <param name="jsonrpc-allowed-methods" value="verto"/>
-      <param name="jsonrpc-allowed-event-channels" value="user,chat,demo,conference,presence"/>
-    </params>		
-		]]>
-		</screen>
-	</section>
+	
 	<section id="fusionPBX">
 		<title>fusionPBX</title>
 	</section>
@@ -3311,7 +3579,7 @@ Date: Sun, 20 Sep 2026 10:47:15 GMT
 
 
 		</section>
-		
+
 		<section id="freeswitch.docker.fs_cli">
 			<title>docker 环境 freeswitch 管理</title>
 			<screen>
@@ -3463,5 +3731,5 @@ Total items returned: 3
 
 
 	</section>
-	
+
 </chapter>
