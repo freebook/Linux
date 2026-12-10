@@ -541,6 +541,31 @@ cp /etc/freeswitch/dialplan/default.xml{,.backup}
 cp /etc/freeswitch/dialplan/public.xml{,.backup}
 		]]>
 		</screen>
+		<section id="freeswitch.backup">
+			<title>备份和恢复</title>
+			<para></para>
+			<screen>
+		<![CDATA[
+tar zcvf freeswitch.tgz /etc/freeswitch/		
+		]]>
+			</screen>
+			<para>恢复常用文件</para>
+			<screen>
+		<![CDATA[
+ \cp -f etc/freeswitch/vars.xml /etc/freeswitch/
+ \cp -f etc/freeswitch/sip_profiles/internal.xml /etc/freeswitch/sip_profiles/
+ \cp -f etc/freeswitch/sip_profiles/external.xml /etc/freeswitch/sip_profiles/
+ \cp -f etc/freeswitch/dialplan/default.xml /etc/freeswitch/dialplan/
+ \cp -f etc/freeswitch/dialplan/public.xml /etc/freeswitch/dialplan/		
+		]]>
+			</screen>
+			<para>恢复用户</para>
+			<screen>
+		<![CDATA[
+ \cp -f etc/freeswitch/directory/default/* /etc/freeswitch/directory/default/		
+		]]>
+			</screen>
+		</section>
 	</section>
 	<section id="freeswitch.vars.xml">
 		<title>基本配置 /etc/freeswitch/vars.xml </title>
@@ -757,6 +782,85 @@ NLYPx9JjSx
 				</screen>
 			</example>
 		</section>
+		<section id="freeswitch.log">
+			<title>logfile.conf.xml</title>
+			<para>freeswitch 有多处日志配置，比较分散</para>
+			<section>
+				<title>控制台日志配置</title>
+				<screen>
+			<![CDATA[
+[root@testing freeswitch]# grep loglevel vars.xml
+  <X-PRE-PROCESS cmd="set" data="console_loglevel=err"/>	
+			]]>
+				</screen>
+			</section>
+
+			<section id="logfile.conf.xml">
+				<title>日志文件配置</title>
+				<para>logfile.conf.xml</para>
+				<screen>
+			<![CDATA[
+[root@netkiller ~]# cat /etc/freeswitch/autoload_configs/logfile.conf.xml 
+<configuration name="logfile.conf" description="File Logging">
+  <settings>
+   <!-- true to auto rotate on HUP, false to open/close -->
+   <param name="rotate-on-hup" value="true"/>
+  </settings>
+  <profiles>
+    <profile name="default">
+      <settings>
+        <!-- File to log to -->
+        <!--<param name="logfile" value="/var/log/freeswitch.log"/>-->
+        <!-- At this length in bytes rotate the log file (0 for never) -->
+        <param name="rollover" value="1048576000"/>
+                <!-- Maximum number of log files to keep before wrapping -->
+                <!-- If this parameter is enabled, the log filenames will not include a date stamp -->
+                <param name="maximum-rotate" value="32"/>
+        <!-- Prefix all log lines by the session's uuid  -->
+        <param name="uuid" value="true" />
+      </settings>
+      <mappings>
+        <!-- 
+             name can be a file name, function name or 'all' 
+             value is one or more of debug,info,notice,warning,err,crit,alert,all
+             Please see comments in console.conf.xml for more information
+        -->
+        <map name="all" value="console,debug,info,notice,warning,err,crit,alert"/>
+      </mappings>
+    </profile>
+  </profiles>
+</configuration>			
+			]]>
+				</screen>
+			</section>
+			<section>
+				<title>sofia.conf.xml 日志级别配置</title>
+				<para>出现大量登录日志，没几天磁盘满了</para>
+				<screen>
+			<![CDATA[
+2026-02-23 04:35:28.264784 95.50% [WARNING] sofia_reg.c:3210 Can't find user [44@pbx.netkiller.cn] from 103.195.101.98
+You must define a domain called 'pbx.netkiller.cn' in your directory and add a user with the id="44" attribute
+			]]>
+				</screen>
+				<para>配置下面日志级别禁止输出日志</para>
+				<screen>
+			<![CDATA[
+[root@testing freeswitch]# grep log  autoload_configs/sofia.conf.xml 
+    <param name="log-level" value="4"/>			
+			]]>
+				</screen>
+			</section>
+			<section id="switch.conf.xml">
+				<title>switch.conf.xml 日志配置</title>
+				<para>autoload_configs\switch.conf.xml文件中控制着所有的日志输出级别</para>
+				<screen>
+			<![CDATA[
+<!-- Default Global Log Level - value is one of debug,info,notice,warning,err,crit,alert -->
+<param name="loglevel" value="debug"/>			
+			]]>
+				</screen>
+			</section>
+		</section>
 	</section>
 
 	<section id="freeswitch.sip_profiles">
@@ -826,6 +930,35 @@ NLYPx9JjSx
         It is not recommended to enable 100rel at this time.
     <param name="enable-100rel" value="true"/>				
 				]]>
+			</screen>
+		</section>
+		<section id="freeswitch.h246">
+			<title>视频通话</title>
+			<para>新增一项 proxy_media 配置</para>
+			<screen>
+		<![CDATA[
+echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
+
+[root@netkiller ~]# echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
+[root@netkiller ~]# grep  'proxy_media' /etc/freeswitch/vars.xml
+<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>
+		]]>
+			</screen>
+			<para>去掉 inbound-proxy-media 注释</para>
+			<screen>
+		<![CDATA[
+[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
+    <!--<param name="inbound-proxy-media" value="true"/>-->
+    <param name="inbound-late-negotiation" value="true"/>
+    
+<!--<param name="inbound-proxy-media" value="true"/>-->
+修改
+<param name="inbound-proxy-media" value="true"/>
+    
+[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
+    <param name="inbound-proxy-media" value="true"/>
+    <param name="inbound-late-negotiation" value="true"/>    
+		]]>
 			</screen>
 		</section>
 	</section>
@@ -1127,7 +1260,13 @@ EOF
 			</screen>
 
 		</section>
-
+		<section>
+			<title>Local_Extension_Skinny</title>
+			<para>`Skinny` 一般指思科 Skinny（SCCP）协议电话分机路由，老 FreeSWITCH 用来对接思科 SCCP
+				话机。
+			</para>
+			<para>如果没有需求，可以删除这段配置</para>
+		</section>
 	</section>
 	<section id="freeswitch.directory">
 		<title>多租户（多领域）配置</title>
@@ -1414,116 +1553,10 @@ EOF
 			<para>配置好后，你可以找几个电话测试，拨通一组后，用另一部话机不通 886 就能接管正在通话的号码。</para>
 		</section>
 	</section>
-	<section id="freeswitch.log">
-		<title>logfile.conf.xml</title>
-		<para>freeswitch 有多处日志配置，比较分散</para>
-		<section>
-			<title>控制台日志配置</title>
-			<screen>
-			<![CDATA[
-[root@testing freeswitch]# grep loglevel vars.xml
-  <X-PRE-PROCESS cmd="set" data="console_loglevel=err"/>	
-			]]>
-			</screen>
-		</section>
-
-		<section id="logfile.conf.xml">
-			<title>日志文件配置</title>
-			<para>logfile.conf.xml</para>
-			<screen>
-			<![CDATA[
-[root@netkiller ~]# cat /etc/freeswitch/autoload_configs/logfile.conf.xml 
-<configuration name="logfile.conf" description="File Logging">
-  <settings>
-   <!-- true to auto rotate on HUP, false to open/close -->
-   <param name="rotate-on-hup" value="true"/>
-  </settings>
-  <profiles>
-    <profile name="default">
-      <settings>
-        <!-- File to log to -->
-        <!--<param name="logfile" value="/var/log/freeswitch.log"/>-->
-        <!-- At this length in bytes rotate the log file (0 for never) -->
-        <param name="rollover" value="1048576000"/>
-                <!-- Maximum number of log files to keep before wrapping -->
-                <!-- If this parameter is enabled, the log filenames will not include a date stamp -->
-                <param name="maximum-rotate" value="32"/>
-        <!-- Prefix all log lines by the session's uuid  -->
-        <param name="uuid" value="true" />
-      </settings>
-      <mappings>
-        <!-- 
-             name can be a file name, function name or 'all' 
-             value is one or more of debug,info,notice,warning,err,crit,alert,all
-             Please see comments in console.conf.xml for more information
-        -->
-        <map name="all" value="console,debug,info,notice,warning,err,crit,alert"/>
-      </mappings>
-    </profile>
-  </profiles>
-</configuration>			
-			]]>
-			</screen>
-		</section>
-		<section>
-			<title>sofia.conf.xml 日志级别配置</title>
-			<para>出现大量登录日志，没几天磁盘满了</para>
-			<screen>
-			<![CDATA[
-2026-02-23 04:35:28.264784 95.50% [WARNING] sofia_reg.c:3210 Can't find user [44@pbx.netkiller.cn] from 103.195.101.98
-You must define a domain called 'pbx.netkiller.cn' in your directory and add a user with the id="44" attribute
-			]]>
-			</screen>
-			<para>配置下面日志级别禁止输出日志</para>
-			<screen>
-			<![CDATA[
-[root@testing freeswitch]# grep log  autoload_configs/sofia.conf.xml 
-    <param name="log-level" value="4"/>			
-			]]>
-			</screen>
-		</section>
-		<section id="switch.conf.xml">
-			<title>switch.conf.xml 日志配置</title>
-			<para>autoload_configs\switch.conf.xml文件中控制着所有的日志输出级别</para>
-			<screen>
-			<![CDATA[
-<!-- Default Global Log Level - value is one of debug,info,notice,warning,err,crit,alert -->
-<param name="loglevel" value="debug"/>			
-			]]>
-			</screen>
-		</section>
-	</section>
-	<section id="freeswitch.h246">
-		<title>视频通话</title>
-		<para>新增一项 proxy_media 配置</para>
-		<screen>
-		<![CDATA[
-echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
-
-[root@netkiller ~]# echo '<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>' >> /etc/freeswitch/vars.xml
-[root@netkiller ~]# grep  'proxy_media' /etc/freeswitch/vars.xml
-<X-PRE-PROCESS cmd="set" data="proxy_media=true"/>
-		]]>
-		</screen>
-		<para>去掉 inbound-proxy-media 注释</para>
-		<screen>
-		<![CDATA[
-[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
-    <!--<param name="inbound-proxy-media" value="true"/>-->
-    <param name="inbound-late-negotiation" value="true"/>
-    
-<!--<param name="inbound-proxy-media" value="true"/>-->
-修改
-<param name="inbound-proxy-media" value="true"/>
-    
-[root@netkiller ~]# egrep "inbound-proxy-media|inbound-late-negotiation" /etc/freeswitch/sip_profiles/internal.xml
-    <param name="inbound-proxy-media" value="true"/>
-    <param name="inbound-late-negotiation" value="true"/>    
-		]]>
-		</screen>
-	</section>
 	
 	
+
+
 
 	<section id="freeswitch.autoload_configs">
 		<title>autoload_configs 相关配置</title>
@@ -1777,51 +1810,86 @@ Total items returned: 8
 /etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem:/etc/ssl/certs/ca-certificates.crt:ro
 			]]>
 			</screen>
+			<para>verto 配置</para>
+			<screen>
+			<![CDATA[
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<document type="freeswitch/xml">
+  <section name="directory">
+    <domain name="sip.netkiller.cn">
+      <params>
+        <param name="dial-string" value="{^^:sip_invite_domain=${dialed_domain}:presence_id=${dialed_user}@${dialed_domain}}${sofia_contact(*/${dialed_user}@${dialed_domain})},${verto_contact(${dialed_user}@${dialed_domain})}"/>
+      </params>
+      <users>
+        <user id="10000">
+          <params>
+            <param name="a1-hash" value="35a903047a77e6efb37bcffe606dc53a"/>
+            <param name="jsonrpc-allowed-methods" value="verto"/>
+            <param name="jsonrpc-allowed-event-channels" value="user,chat,conference,presence,mirroring"/>
+          </params>
+          <variables>
+            <variable name="toll_allow" value="domestic,international,local"/>
+          </variables>
+        </user>
+      </users>
+    </domain>
+  </section>
+</document>			
+			]]>
+			</screen>
+			<para>需要增加 dial-string 才能拨出</para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# docker exec freeswitch fs_cli -x 'user_data 10001@sip.netkiller.cn param jsonrpc-allowed-methods'
+verto			
+			]]>
+			</screen>
 		</section>
 
-	<section id="freeswitch.voicemail">
-		<title>语音邮箱(voicemail)</title>
-		<para>确认 voicemail 模块是否启用</para>
-		<screen>
+		<section id="freeswitch.voicemail">
+			<title>语音邮箱(voicemail)</title>
+			<para>确认 voicemail 模块是否启用</para>
+			<screen>
 		<![CDATA[
 [root@netkiller ~]# grep voicemail /etc/freeswitch/autoload_configs/modules.conf.xml 
     <load module="mod_voicemail"/>		
 		]]>
-		</screen>
-		<para>语音信箱存储目录</para>
-		<screen>
+			</screen>
+			<para>语音信箱存储目录</para>
+			<screen>
 		<![CDATA[
 [root@netkiller ~]# ls /var/lib/freeswitch/storage/voicemail/default/sip.netkiller.com/
 1000  1001  1002  1003  1004  1005  1006  1007  1009  1010  1011  1012  1013		
 		]]>
-		</screen>
-		<para>拨打4000，根据提示输入user id和密码，就可以收听到留言了。</para>
+			</screen>
+			<para>拨打4000，根据提示输入user id和密码，就可以收听到留言了。</para>
 
-	</section><section id="freeswitch.mysql">
-		<title>MySQL 模块配置</title>
-		<section>
-			<title>安装 mariadb</title>
-			<screen>
+		</section>
+		<section id="freeswitch.mysql">
+			<title>MySQL 模块配置</title>
+			<section>
+				<title>安装 mariadb</title>
+				<screen>
 			<![CDATA[
 yum install -y mariadb mariadb-server
 service mariadb start
 systemctl enable mariadb
 mysql_secure_installation 			
 			]]>
-			</screen>
-		</section>
+				</screen>
+			</section>
 
-		<section>
-			<title>安装模块</title>
-			<screen>
+			<section>
+				<title>安装模块</title>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# dnf install -y freeswitch-database-mariadb			
 			]]>
-			</screen>
-		</section>
-		<section>
-			<title>启用 mysql 支持</title>
-			<screen>
+				</screen>
+			</section>
+			<section>
+				<title>启用 mysql 支持</title>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# cp /etc/freeswitch/autoload_configs/pre_load_modules.conf.xml{,.backup}
 [root@netkiller ~]# cat /etc/freeswitch/autoload_configs/pre_load_modules.conf.xml
@@ -1833,19 +1901,19 @@ mysql_secure_installation
   </modules>
 </configuration>		
 			]]>
-			</screen>
-			<para>注释 mod_pgsql 启用 mod_mariadb</para>
-			<screen>
+				</screen>
+				<para>注释 mod_pgsql 启用 mod_mariadb</para>
+				<screen>
 			<![CDATA[
     <load module="mod_mariadb"/>
     <!-- <load module="mod_pgsql"/> -->
 			]]>
-			</screen>
-		</section>
-		<section>
-			<title>db.conf.xml</title>
-			<para>方案一</para>
-			<screen>
+				</screen>
+			</section>
+			<section>
+				<title>db.conf.xml</title>
+				<para>方案一</para>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# cat /etc/freeswitch/autoload_configs/db.conf.xml 
 <configuration name="db.conf" description="LIMIT DB Configuration">
@@ -1862,9 +1930,9 @@ mysql_secure_installation
   </settings>
 </configuration>
 			]]>
-			</screen>
-			<para>方案二，修改 autoload_configs/switch.conf.xml</para>
-			<screen>
+				</screen>
+				<para>方案二，修改 autoload_configs/switch.conf.xml</para>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# cp /etc/freeswitch/autoload_configs/switch.conf.xml{,.backup}
 [root@netkiller freeswitch]# grep -r core-db-dsn *
@@ -1874,18 +1942,18 @@ autoload_configs/switch.conf.xml:    <!-- <param name="core-db-dsn" value="maria
 autoload_configs/switch.conf.xml:    <param name="core-db-dsn" value="mariadb://Server=8.155.167.183;Database=freeswitch;Uid=freeswitch;Pwd=1359379D6782;" />
 autoload_configs/switch.conf.xml:    <!-- <param name="core-db-dsn" value="dsn:username:password" /> -->			
 			]]>
-			</screen>
-		</section>
-		<section>
-			<title>switch.conf.xml</title>
-			<para>修改下面文件中的 core-db-dsn</para>
-			<screen>
+				</screen>
+			</section>
+			<section>
+				<title>switch.conf.xml</title>
+				<para>修改下面文件中的 core-db-dsn</para>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# vim /etc/freeswitch/autoload_configs/switch.conf.xml		
 			]]>
-			</screen>
+				</screen>
 
-			<screen>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# cat /etc/freeswitch/autoload_configs/switch.conf.xml | grep dsn
     <!-- <param name="core-db-dsn" value="pgsql://hostaddr=127.0.0.1 dbname=freeswitch user=freeswitch password='' options='-c client_min_messages=NOTICE'" /> -->
@@ -1893,61 +1961,62 @@ autoload_configs/switch.conf.xml:    <!-- <param name="core-db-dsn" value="dsn:u
     <param name="core-db-dsn" value="mariadb://Server=localhost;Database=freeswitch;Uid=freeswitch;Pwd=pass;" />
     <!-- <param name="core-db-dsn" value="dsn:username:password" /> -->			
 			]]>
-			</screen>
-		</section>
-		<section>
-			<title>修改 sip_profile 配置文件</title>
-			<para>数据源格式</para>
-			<screen>
+				</screen>
+			</section>
+			<section>
+				<title>修改 sip_profile 配置文件</title>
+				<para>数据源格式</para>
+				<screen>
 			<![CDATA[
 mariadb://Server=localhost;Database=freeswitch;Uid=freeswitch;Pwd=pass;		
 			]]>
-			</screen>
-			<para>修改下面文件中的 odbc-dsn</para>
-			<screen>
+				</screen>
+				<para>修改下面文件中的 odbc-dsn</para>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# vim /etc/freeswitch/autoload_configs/switch.conf.xml
 [root@netkiller ~]# vim /etc/freeswitch/autoload_configs/db.conf.xml
 [root@netkiller ~]# vim /etc/freeswitch/sip_profiles/internal.xml
 [root@netkiller ~]# vim /etc/freeswitch/sip_profiles/internal-ipv6.xml
 			]]>
-			</screen>
+				</screen>
 
-		</section>
-		<section>
-			<title>检查配置</title>
-			<para>用下面命令检查是否遗漏</para>
-			<screen>
+			</section>
+			<section>
+				<title>检查配置</title>
+				<para>用下面命令检查是否遗漏</para>
+				<screen>
 			<![CDATA[
 [root@netkiller ~]# grep -r 'odbc-dsn' /etc/freeswitch/*/*.xml
 [root@netkiller ~]# grep -r 'core-db-dsn' /etc/freeswitch/*/*.xml
 			]]>
-			</screen>
+				</screen>
+			</section>
 		</section>
-	</section><section id="freeswitch.websocket">
-		<title>Websocket</title>
-		<para>配置 Websocket 证书，使用 certbot 工具可以创建免费 SSL 证书</para>
-		<para>合并 Let’s Encrypt 证书到 wss.pem 文件</para>
-		<para>Certificate is saved at:
-			/etc/letsencrypt/live/netkiller.cn/fullchain.pem
-		</para>
-		<para>Key is saved at:
-			/etc/letsencrypt/live/netkiller.cn/privkey.pem
-		</para>
-		<screen>
+		<section id="freeswitch.websocket">
+			<title>Websocket</title>
+			<para>配置 Websocket 证书，使用 certbot 工具可以创建免费 SSL 证书</para>
+			<para>合并 Let’s Encrypt 证书到 wss.pem 文件</para>
+			<para>Certificate is saved at:
+				/etc/letsencrypt/live/netkiller.cn/fullchain.pem
+			</para>
+			<para>Key is saved at:
+				/etc/letsencrypt/live/netkiller.cn/privkey.pem
+			</para>
+			<screen>
 				<![CDATA[
 [root@netkiller ~]# cat /etc/letsencrypt/live/netkiller.cn/fullchain.pem /etc/letsencrypt/live/netkiller.cn/privkey.pem > /etc/freeswitch/tls/wss.pem
 				]]>
-		</screen>
-		<screen>
+			</screen>
+			<screen>
 				<![CDATA[
 [root@netkiller ~]# vim /etc/freeswitch/sip_profiles/internal.xml
 <param name="ws-binding"  value=":5066"/>
 <param name="wss-binding" value=":7443"/>
 				]]>
-		</screen>
-		<para>检查证书</para>
-		<screen>
+			</screen>
+			<para>检查证书</para>
+			<screen>
 				<![CDATA[
 neo@Mac workspace % openssl s_client -connect pbx.netkiller.cn:7443 > /tmp/test.txt
 Connecting to 120.79.201.161
@@ -2089,9 +2158,9 @@ SSL-Session:
 read R BLOCK
 closed				
 				]]>
-		</screen>
-		<para>若想禁用 Websocket</para>
-		<screen>
+			</screen>
+			<para>若想禁用 Websocket</para>
+			<screen>
 				<![CDATA[
 [root@netkiller ~]# grep verto autoload_configs/modules.conf.xml 
           <!-- <load module="mod_verto"/> -->
@@ -2100,8 +2169,8 @@ closed
             <!-- <param name="ws-binding"  value=":5066"/> -->
             <!-- <param name="wss-binding" value=":7443"/> -->				
 				]]>
-		</screen>
-		<screen>
+			</screen>
+			<screen>
 				<![CDATA[
 [root@netkiller ~]# docker exec -it freeswitch fs_cli -x "sofia status profile internal" 
 =================================================================================================
@@ -2139,11 +2208,12 @@ CALLS-OUT               1
 FAILED-CALLS-OUT        0
 REGISTRATIONS           9				
 				]]>
-		</screen>
-	</section><section id="freeswitch.verto">
-		<title>Verto</title>
-		<para>Verto 配置文件</para>
-		<screen>
+			</screen>
+		</section>
+		<section id="freeswitch.verto">
+			<title>Verto</title>
+			<para>Verto 配置文件</para>
+			<screen>
 			<![CDATA[
 [root@netkiller freeswitch]# cat autoload_configs/verto.conf.xml
 <configuration name="verto.conf" description="HTML5 Verto Endpoint">
@@ -2210,8 +2280,8 @@ REGISTRATIONS           9
   </profiles>
 </configuration>			
 			]]>
-		</screen>
-		<screen>
+			</screen>
+			<screen>
 			<![CDATA[
 [root@netkiller freeswitch]# grep -r mod_verto *
 autoload_configs/modules.conf.xml:    <load module="mod_verto"/>	
@@ -2219,15 +2289,15 @@ autoload_configs/modules.conf.xml:    <load module="mod_verto"/>
 [root@netkiller freeswitch]# grep -r mod_rtc *
 autoload_configs/modules.conf.xml:    <load module="mod_rtc"/>		
 			]]>
-		</screen>
-		<para>禁用 SSL</para>
-		<screen>
+			</screen>
+			<para>禁用 SSL</para>
+			<screen>
 			<![CDATA[
 <param name="bind-local" value="$${local_ip_v4}:8082" secure="false"/>			
 			]]>
-		</screen>
-		<para>增加 VP9 视频编码</para>
-		<screen>
+			</screen>
+			<para>增加 VP9 视频编码</para>
+			<screen>
 			<![CDATA[
 [root@netkiller sip]# vim /etc/freeswitch/autoload_configs/verto.conf.xml			
 <param name="outbound-codec-string" value="opus,vp9,h264,vp8"/>
@@ -2237,9 +2307,9 @@ autoload_configs/modules.conf.xml:    <load module="mod_rtc"/>
   <X-PRE-PROCESS cmd="set" data="global_codec_prefs=OPUS,G722,PCMU,PCMA,VP9,H264,VP8"/>
   <X-PRE-PROCESS cmd="set" data="outbound_codec_prefs=OPUS,G722,PCMU,PCMA,VP9,H264,VP8"/>
 			]]>
-		</screen>
-		<para>调整 verto 编码顺序</para>
-		<screen>
+			</screen>
+			<para>调整 verto 编码顺序</para>
+			<screen>
 			<![CDATA[
 ```
 // 示例，verto communicator 配置
@@ -2251,9 +2321,9 @@ var verto = new Verto({
 });
 ```			
 			]]>
-		</screen>
-		<para>调试 verto</para>
-		<screen>
+			</screen>
+			<para>调试 verto</para>
+			<screen>
 			<![CDATA[
 ### fs_cli 打开调试看日志：
 verto debug 10
@@ -2262,25 +2332,25 @@ verto debug 10
 show channels
 			
 			]]>
-		</screen>
-		<para></para>
-		<screen>
+			</screen>
+			<para></para>
+			<screen>
 			<![CDATA[
 <!-- <param name="enable-fs-events" value="false"/> -->	
 <param name="enable-fs-events" value="true"/>
 			]]>
-		</screen>
-		<para>允许事件频道</para>
-		<screen>
+			</screen>
+			<para>允许事件频道</para>
+			<screen>
 			<![CDATA[
 [root@netkiller ~]# grep channel /etc/freeswitch/directory/default.xml
       <!-- <param name="jsonrpc-allowed-event-channels" value="demo,conference,presence"/> -->			
 改为
       <param name="jsonrpc-allowed-event-channels" value="demo,conference,presence"/>
 			]]>
-		</screen>
-		<para>我的例子，我需要user用来订阅在线用户，chat用于聊天</para>
-		<screen>
+			</screen>
+			<para>我的例子，我需要user用来订阅在线用户，chat用于聊天</para>
+			<screen>
 		<![CDATA[
     <params>
       <param name="dial-string" value="{^^:sip_invite_domain=${dialed_domain}:presence_id=${dialed_user}@${dialed_domain}}${sofia_contact(*/${dialed_user}@${dialed_domain})},${verto_contact(${dialed_user}@${dialed_domain})}"/>
@@ -2289,10 +2359,127 @@ show channels
       <param name="jsonrpc-allowed-event-channels" value="user,chat,demo,conference,presence"/>
     </params>		
 		]]>
+			</screen>
+		</section>
+	<section id="freeswitch.lang">
+		<title>中文语音包</title>
+		<ulink url="https://files.freeswitch.org/releases/sounds/" />
+		<screen>
+		<![CDATA[
+[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz	2014-10-09 20:21	296K	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz.md5	2014-10-09 20:21	92	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz.sha1	2014-10-09 20:21	101	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz.sha256	2014-10-09 20:21	127	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz	2014-10-09 20:21	583K	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz.md5	2014-10-09 20:21	93	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz.sha1	2014-10-09 20:21	102	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz.sha256	2014-10-09 20:21	128	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz	2014-10-09 20:21	1.1M	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz.md5	2014-10-09 20:21	93	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz.sha1	2014-10-09 20:21	102	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz.sha256	2014-10-09 20:21	128	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz	2014-10-09 20:21	1.6M	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz.md5	2014-10-09 20:21	93	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz.sha1	2014-10-09 20:21	102	 
+[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz.sha256	2014-10-09 20:21	128	 
+		]]>
+		</screen>
+		<para>编译 mod_say_zh 模块</para>
+		<screen>
+		<![CDATA[
+cd /usr/local/src/freeswitch/src/mod/say/mod_say_zh
+ 
+make && make install		
+		]]>
+		</screen>
+		<para>autoload_configs/modules.conf.xml</para>
+		<screen>
+		<![CDATA[
+    <!-- Say -->
+    <load module="mod_say_en"/>
+ 
+    <load module="mod_say_zh"/>
+		
+		]]>
+		</screen>
+		<para></para>
+		<screen>
+		<![CDATA[
+cd /usr/local/freeswitch/conf/lang/
+cp -fr en zh
+cd zh
+mv en.xml zh.xml
+		
+		]]>
+		</screen>
+		<para>zh.xml</para>
+		<screen>
+		<![CDATA[
+<language name="zh" say-module="zh" sound-prefix="$${sounds_dir}/zh/cn/link" tts-engine="mod_tts_commandline" tts-voice="link">		
+		]]>
+		</screen>
+		<para>vars.xml</para>
+		<screen>
+		<![CDATA[
+  <X-PRE-PROCESS cmd="set" data="sound_prefix=$${sounds_dir}/zh/cn/link"/>
+  <X-PRE-PROCESS cmd="set" data="default_language=zh"/>
+  <X-PRE-PROCESS cmd="set" data="default_dialect=cn"/>
+  <X-PRE-PROCESS cmd="set" data="default_voice=link"/>		
+		]]>
+		</screen>
+		<para>freeswitch.xml</para>
+		<screen>
+		<![CDATA[
+<X-PRE-PROCESS cmd="include" data="lang/zh/*.xml"/>		
+		]]>
+		</screen>
+		<para>fs_cli 手动加载模块</para>
+		<screen>
+		<![CDATA[ 
+load mod_say_zh
+reloadxml
+		
+		]]>
+		</screen>
+		<para>配置 Dialplan 拨号计划 dialplan/default.xml</para>
+		<screen>
+		<![CDATA[
+    <!--say测试-->
+	<extension name="socket_767_example">
+		<condition field="destination_number" expression="^767\d+$">
+		    <action application="answer"/>
+			<action application="say" data="zh name_spelled intered 3456789"></action>
+            <action application="say" data="en NUMBER intered 3456789"></action>
+            <action application="say" data="zh TELEPHONE_NUMBER intered 13781655437"></action>
+            <action application="playback" data="voicemail/vm-goodbye.wav"></action>
+		</condition>
+	</extension>
+		]]>
+		</screen>
+		<para>单个用户配置 1001.xml</para>
+		<screen>
+		<![CDATA[
+<variable name="language" value="zh"/>
+<variable name="default_language" value="zh"/>		
+		]]>
+		</screen>
+		<para>dialplan中配置中文</para>
+		<screen>
+		<![CDATA[
+	<extension name="ivr_demo">
+      <condition field="destination_number" expression="^5000$">
+        <action application="set" data="language=zh"/>
+        <action application="answer"/>
+        <action application="sleep" data="2000"/>
+        <action application="ivr" data="demo_ivr"/>
+      </condition>
+    </extension>
+		
+		]]>
 		</screen>
 	</section></section>
 
-	
+
 
 	<section id="freeswitch.fs_cli">
 		<title>fs_cli</title>
@@ -2696,12 +2883,21 @@ originate {origination_callee_id_name=7777}user/1000
 		</section>
 		<section id="fs_cli.regex">
 			<title>正则测试</title>
+			<para>主要用来测试校验你写的正则是否正确</para>
 			<screen>
 			<![CDATA[
 regex 123123 | \d
 regex 123123 | ^\d*
 			]]>
 			</screen>
+			<para></para>
+			<screen>
+			<![CDATA[
+[root@netkiller ~]# docker exec freeswitch fs_cli -x 'regex 10001|^(10[01][0-9]|[1-9][0-9]{4,6})$'
+10001			
+			]]>
+			</screen>
+			
 		</section>
 		<section id="fs_cli.eval">
 			<title>变量求值</title>
@@ -2790,123 +2986,7 @@ codec,VP9 Video,CORE_VPX_MODULE
 		</section>
 	</section>
 
-	<section id="freeswitch.lang">
-		<title>中文语音包</title>
-		<ulink url="https://files.freeswitch.org/releases/sounds/" />
-		<screen>
-		<![CDATA[
-[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz	2014-10-09 20:21	296K	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz.md5	2014-10-09 20:21	92	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz.sha1	2014-10-09 20:21	101	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-8000-1.0.51.tar.gz.sha256	2014-10-09 20:21	127	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz	2014-10-09 20:21	583K	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz.md5	2014-10-09 20:21	93	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz.sha1	2014-10-09 20:21	102	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-16000-1.0.51.tar.gz.sha256	2014-10-09 20:21	128	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz	2014-10-09 20:21	1.1M	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz.md5	2014-10-09 20:21	93	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz.sha1	2014-10-09 20:21	102	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-32000-1.0.51.tar.gz.sha256	2014-10-09 20:21	128	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz	2014-10-09 20:21	1.6M	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz.md5	2014-10-09 20:21	93	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz.sha1	2014-10-09 20:21	102	 
-[   ]	freeswitch-sounds-zh-cn-sinmei-48000-1.0.51.tar.gz.sha256	2014-10-09 20:21	128	 
-		]]>
-		</screen>
-		<para>编译 mod_say_zh 模块</para>
-		<screen>
-		<![CDATA[
-cd /usr/local/src/freeswitch/src/mod/say/mod_say_zh
- 
-make && make install		
-		]]>
-		</screen>
-		<para>autoload_configs/modules.conf.xml</para>
-		<screen>
-		<![CDATA[
-    <!-- Say -->
-    <load module="mod_say_en"/>
- 
-    <load module="mod_say_zh"/>
-		
-		]]>
-		</screen>
-		<para></para>
-		<screen>
-		<![CDATA[
-cd /usr/local/freeswitch/conf/lang/
-cp -fr en zh
-cd zh
-mv en.xml zh.xml
-		
-		]]>
-		</screen>
-		<para>zh.xml</para>
-		<screen>
-		<![CDATA[
-<language name="zh" say-module="zh" sound-prefix="$${sounds_dir}/zh/cn/link" tts-engine="mod_tts_commandline" tts-voice="link">		
-		]]>
-		</screen>
-		<para>vars.xml</para>
-		<screen>
-		<![CDATA[
-  <X-PRE-PROCESS cmd="set" data="sound_prefix=$${sounds_dir}/zh/cn/link"/>
-  <X-PRE-PROCESS cmd="set" data="default_language=zh"/>
-  <X-PRE-PROCESS cmd="set" data="default_dialect=cn"/>
-  <X-PRE-PROCESS cmd="set" data="default_voice=link"/>		
-		]]>
-		</screen>
-		<para>freeswitch.xml</para>
-		<screen>
-		<![CDATA[
-<X-PRE-PROCESS cmd="include" data="lang/zh/*.xml"/>		
-		]]>
-		</screen>
-		<para>fs_cli 手动加载模块</para>
-		<screen>
-		<![CDATA[ 
-load mod_say_zh
-reloadxml
-		
-		]]>
-		</screen>
-		<para>配置 Dialplan 拨号计划 dialplan/default.xml</para>
-		<screen>
-		<![CDATA[
-    <!--say测试-->
-	<extension name="socket_767_example">
-		<condition field="destination_number" expression="^767\d+$">
-		    <action application="answer"/>
-			<action application="say" data="zh name_spelled intered 3456789"></action>
-            <action application="say" data="en NUMBER intered 3456789"></action>
-            <action application="say" data="zh TELEPHONE_NUMBER intered 13781655437"></action>
-            <action application="playback" data="voicemail/vm-goodbye.wav"></action>
-		</condition>
-	</extension>
-		]]>
-		</screen>
-		<para>单个用户配置 1001.xml</para>
-		<screen>
-		<![CDATA[
-<variable name="language" value="zh"/>
-<variable name="default_language" value="zh"/>		
-		]]>
-		</screen>
-		<para>dialplan中配置中文</para>
-		<screen>
-		<![CDATA[
-	<extension name="ivr_demo">
-      <condition field="destination_number" expression="^5000$">
-        <action application="set" data="language=zh"/>
-        <action application="answer"/>
-        <action application="sleep" data="2000"/>
-        <action application="ivr" data="demo_ivr"/>
-      </condition>
-    </extension>
-		
-		]]>
-		</screen>
-	</section>
+	
 	<section id="freeswitch.tls">
 		<title>TLS</title>
 		<section>
@@ -3193,9 +3273,9 @@ Certificate:
 			</screen>
 		</section>
 	</section>
-	
 
-	
+
+
 	<section id="fusionPBX">
 		<title>fusionPBX</title>
 	</section>
@@ -3299,31 +3379,7 @@ PS D:\GitHub\freeswitch> python.exe .\freeswitch.py -r 1000
 			</screen>
 		</section>
 	</section>
-	<section id="freeswitch.backup">
-		<title>备份和恢复</title>
-		<para></para>
-		<screen>
-		<![CDATA[
-tar zcvf freeswitch.tgz /etc/freeswitch/		
-		]]>
-		</screen>
-		<para>恢复常用文件</para>
-		<screen>
-		<![CDATA[
- \cp -f etc/freeswitch/vars.xml /etc/freeswitch/
- \cp -f etc/freeswitch/sip_profiles/internal.xml /etc/freeswitch/sip_profiles/
- \cp -f etc/freeswitch/sip_profiles/external.xml /etc/freeswitch/sip_profiles/
- \cp -f etc/freeswitch/dialplan/default.xml /etc/freeswitch/dialplan/
- \cp -f etc/freeswitch/dialplan/public.xml /etc/freeswitch/dialplan/		
-		]]>
-		</screen>
-		<para>恢复用户</para>
-		<screen>
-		<![CDATA[
- \cp -f etc/freeswitch/directory/default/* /etc/freeswitch/directory/default/		
-		]]>
-		</screen>
-	</section>
+
 	<section id="freeswitch.example">
 		<title>freeswitch Docker 配置案例</title>
 		<section id="freeswitch.etc">

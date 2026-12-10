@@ -236,6 +236,192 @@ public class AES {
 			]]>
 			</programlisting>
 		</section>
+		<section>
+			<title>AES/GCM Hex 输出</title>
+			<programlisting>
+			<![CDATA[
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+
+public class AesGcmHexDemo {
+    private static final int NONCE_BYTES = 12;
+    private static final int TAG_BITS = 128;
+
+    public static SecretKey generateAesKey(int keySizeBits) throws GeneralSecurityException {
+        KeyGenerator kg = KeyGenerator.getInstance("AES");
+        kg.init(keySizeBits, SecureRandom.getInstanceStrong());
+        return kg.generateKey();
+    }
+
+    public static String encryptToHex(SecretKey secretKey, String plainText, String aad) throws GeneralSecurityException {
+        byte[] nonce = new byte[NONCE_BYTES];
+        SecureRandom.getInstanceStrong().nextBytes(nonce);
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(TAG_BITS, nonce);
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, gcmSpec);
+
+        if (aad != null && !aad.isEmpty()) {
+            cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+        }
+        byte[] cipherWithTag = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
+
+        // 拼接：nonce + cipher + tag
+        byte[] raw = new byte[nonce.length + cipherWithTag.length];
+        System.arraycopy(nonce, 0, raw, 0, nonce.length);
+        System.arraycopy(cipherWithTag, 0, raw, nonce.length, cipherWithTag.length);
+
+        // 转为十六进制
+        return hex(raw);
+    }
+
+    public static String decryptFromHex(SecretKey secretKey, String hexStr, String aad) throws GeneralSecurityException {
+        byte[] raw = parseHex(hexStr);
+        if (raw.length < NONCE_BYTES) throw new IllegalArgumentException("太短");
+
+        byte[] nonce = new byte[NONCE_BYTES];
+        byte[] cipherAndTag = new byte[raw.length - NONCE_BYTES];
+        System.arraycopy(raw, 0, nonce, 0, NONCE_BYTES);
+        System.arraycopy(raw, NONCE_BYTES, cipherAndTag, 0, cipherAndTag.length);
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(TAG_BITS, nonce);
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec);
+        if (aad != null && !aad.isEmpty()) {
+            cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+        }
+        byte[] plain = cipher.doFinal(cipherAndTag);
+        return new String(plain, StandardCharsets.UTF_8);
+    }
+
+    // JDK 17+ 有 HexFormat，JDK27 直接可用
+    private static String hex(byte[] data) {
+        return java.util.HexFormat.of().formatHex(data);
+    }
+
+    private static byte[] parseHex(String s) {
+        return java.util.HexFormat.of().parseHex(s);
+    }
+
+    public static void main(String[] args) throws Exception {
+        SecretKey key = generateAesKey(128);
+        String hex = encryptToHex(key, "hello netkiller hex", "room");
+        System.out.println("HEX：" + hex);
+        String pl = decryptFromHex(key, hex, "room");
+        System.out.println("解密：" + pl);
+    }
+}
+			
+			]]>
+			</programlisting>
+		</section>
+		<section>
+			<title>AES GCM URL-safe Base64</title>
+			<screen>
+			<![CDATA[
+package cn.netkiller.conference.api.utils;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.Base64;
+
+public class AesGcmUrlSafeB64 {
+
+    private static final int NONCE_BYTES = 12;
+    private static final int TAG_BITS = 128;
+
+    // 生成 AES 密钥，128 / 256
+    public static SecretKey generateAesKey(int keySizeBits) throws GeneralSecurityException {
+        KeyGenerator kg = KeyGenerator.getInstance("AES");
+        kg.init(keySizeBits, SecureRandom.getInstanceStrong());
+        return kg.generateKey();
+    }
+
+    /**
+     * 加密，返回 URL-safe Base64（不带填充 =）
+     *
+     * @param secretKey AES 密钥
+     * @param plainText 明文
+     * @param aad       附加认证数据，可以 null
+     */
+    public static String encryptToUrlSafeB64(SecretKey secretKey, String plainText, String aad)
+            throws GeneralSecurityException {
+        byte[] nonce = new byte[NONCE_BYTES];
+        SecureRandom.getInstanceStrong().nextBytes(nonce);
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(TAG_BITS, nonce);
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey, gcmSpec);
+
+        if (aad != null && !aad.isEmpty()) {
+            cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+        }
+
+        byte[] cipherWithTag = cipher.doFinal(plainText.getBytes(StandardCharsets.UTF_8));
+
+        // 合并：nonce + cipher + tag
+        byte[] raw = new byte[nonce.length + cipherWithTag.length];
+        System.arraycopy(nonce, 0, raw, 0, nonce.length);
+        System.arraycopy(cipherWithTag, 0, raw, nonce.length, cipherWithTag.length);
+
+        // URL-safe，去掉填充等号
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+    }
+
+    /**
+     * 解密，传入 URL-safe Base64 串
+     */
+    public static String decryptFromUrlSafeB64(SecretKey secretKey, String b64Str, String aad)
+            throws GeneralSecurityException {
+        byte[] raw = Base64.getUrlDecoder().decode(b64Str);
+        if (raw.length < NONCE_BYTES) {
+            throw new IllegalArgumentException("密文太短");
+        }
+
+        byte[] nonce = new byte[NONCE_BYTES];
+        byte[] cipherAndTag = new byte[raw.length - NONCE_BYTES];
+        System.arraycopy(raw, 0, nonce, 0, NONCE_BYTES);
+        System.arraycopy(raw, NONCE_BYTES, cipherAndTag, 0, cipherAndTag.length);
+
+        Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+        GCMParameterSpec gcmSpec = new GCMParameterSpec(TAG_BITS, nonce);
+        cipher.init(Cipher.DECRYPT_MODE, secretKey, gcmSpec);
+
+        if (aad != null && !aad.isEmpty()) {
+            cipher.updateAAD(aad.getBytes(StandardCharsets.UTF_8));
+        }
+
+        byte[] plain = cipher.doFinal(cipherAndTag);
+        return new String(plain, StandardCharsets.UTF_8);
+    }
+
+    public static void main(String[] args) throws Exception {
+        SecretKey key = generateAesKey(128);
+        System.out.println("key: " + key);
+        String plain = "hello";
+        String aad = "id:10";
+
+        String enc = encryptToUrlSafeB64(key, plain, aad);
+        System.out.println("URL-safe B64：" + enc);
+        System.out.println("length：" + enc.length());
+        String dec = decryptFromUrlSafeB64(key, enc, aad);
+        System.out.println("解密结果：" + dec);
+    }
+}
+			]]>
+			</screen>
+		</section>
+			
 	</section>
 	<section id="aes.php">
 		<title>PHP</title>
